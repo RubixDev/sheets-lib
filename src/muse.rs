@@ -1,0 +1,84 @@
+use std::{path::Path, process::Stdio, sync::LazyLock};
+
+use anyhow::{Context, Result, bail};
+use tokio::{io::AsyncWriteExt, process::Command};
+
+use crate::muse::schema::{MuseJob, MuseMeta, MuseMetaJson, MuseOutput};
+
+mod schema;
+
+static MSCORE: LazyLock<String> =
+    LazyLock::new(|| std::env::var("MSCORE").unwrap_or_else(|_| "mscore".into()));
+
+pub async fn get_metadata(file: &Path) -> Result<MuseMeta> {
+    let child = Command::new(&*MSCORE)
+        .arg("--score-meta")
+        .arg(file)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()?;
+    let res = child.wait_with_output().await?;
+    if !res.status.success() {
+        bail!(
+            "mscore process returned status {}",
+            res.status.code().unwrap_or(-1)
+        );
+    }
+    let meta = serde_json::from_slice::<MuseMetaJson>(&res.stdout)?;
+    Ok(meta.metadata)
+}
+
+pub async fn convert_files(files: &[&Path]) -> Result<()> {
+    const OUTPUT_DIR: &str = "processed";
+    let out_dir = Path::new(OUTPUT_DIR);
+    for file in files {
+        let Some(parent) = file.parent() else {
+            continue;
+        };
+        _ = tokio::fs::create_dir_all(out_dir.join(parent)).await;
+
+        let out_file = out_dir.join(file);
+        let job = MuseJob {
+            input: file.to_path_buf(),
+            output: vec![
+                MuseOutput::Full(out_file.with_extension("aac")),
+                MuseOutput::Full(out_file.with_extension("png")),
+                MuseOutput::Full(out_file.with_extension("pdf")),
+                MuseOutput::Parts(
+                    out_file.with_file_name(format!(
+                        "{} - ",
+                        file.with_extension("")
+                            .file_name()
+                            .context("invalid score file path provided")?
+                            .display()
+                    )),
+                    ".pdf".to_string(),
+                ),
+            ],
+        };
+
+        // technically a single invocation accepts multiple files,
+        // but that seems to be broken currently and only the first
+        // file ever gets processed, so instead we call once per file
+        let mut child = Command::new(&*MSCORE)
+            .args(["-j", "/dev/stdin", "--image-resolution", "50"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()?;
+        child
+            .stdin
+            .take()
+            .expect("stdin is set to piped")
+            .write_all(&serde_json::to_vec(&[&job])?)
+            .await?;
+        let status = child.wait().await?;
+        if !status.success() {
+            bail!(
+                "mscore process returned status {}",
+                status.code().unwrap_or(-1)
+            );
+        }
+    }
+
+    Ok(())
+}
