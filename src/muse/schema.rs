@@ -1,11 +1,11 @@
-use std::path::PathBuf;
+use std::path::Path;
 
 use serde_with::{DisplayFromStr, serde_as};
 
 #[derive(serde::Serialize)]
 pub struct MuseJob {
     #[serde(rename = "in")]
-    pub input: PathBuf,
+    pub input: Box<Path>,
     #[serde(rename = "out")]
     pub output: Vec<MuseOutput>,
 }
@@ -13,8 +13,8 @@ pub struct MuseJob {
 #[derive(serde::Serialize)]
 #[serde(untagged)]
 pub enum MuseOutput {
-    Full(PathBuf),
-    Parts(PathBuf, String),
+    Full(Box<Path>),
+    Parts(Box<Path>, Box<str>),
 }
 
 //////////////////////////////////////////
@@ -28,15 +28,15 @@ pub struct MuseMetaJson {
 #[derive(serde::Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct MuseMeta {
-    pub title: String,
-    pub subtitle: String,
+    pub title: Box<str>,
+    pub subtitle: Box<str>,
     pub tempo: u16,
     pub pages: u16,
     pub measures: u16,
-    pub timesig: String,
+    pub timesig: Box<str>,
     #[serde_as(as = "DisplayFromStr")]
     pub has_lyrics: bool,
-    pub lyrics: String,
+    pub lyrics: Box<str>,
     pub parts: Box<[MuseMetaPart]>,
     pub text_frames_data: MuseTextFrames,
 }
@@ -44,12 +44,12 @@ pub struct MuseMeta {
 #[derive(serde::Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct MuseMetaPart {
-    pub instrument_id: String,
-    pub name: String,
+    pub instrument_id: Box<str>,
+    pub name: Box<str>,
 }
 
 #[derive(serde::Deserialize, Debug)]
 pub struct MuseTextFrames {
-    pub composers: Box<[String]>,
-    pub poets: Box<[String]>,
+    pub composers: Box<[Box<str>]>,
+    pub poets: Box<[Box<str>]>,
 }

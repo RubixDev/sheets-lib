@@ -1,36 +1,61 @@
-use std::path::PathBuf;
+use std::{fmt::Display, path::Path};
 
+use serde_with::serde_as;
 use uuid::Uuid;
 
-#[derive(serde::Serialize, Debug)]
+#[derive(serde::Serialize, serde::Deserialize, Debug)]
 pub struct Score {
-    pub title: String,
-    pub source: Option<String>,
+    pub title: Box<str>,
+    pub source: Option<Box<str>>,
     pub tags: Vec<TagId>,
     pub details: Option<MuseScore>,
 }
 
-#[derive(serde::Serialize, Debug)]
+#[serde_as]
+#[derive(serde::Serialize, serde::Deserialize, Debug)]
 pub struct MuseScore {
-    pub file: PathBuf,
-    pub title: String,
-    pub subtitle: String,
+    pub file: Box<Path>,
+    #[serde_as(as = "serde_with::hex::Hex")]
+    #[serde(default)]
+    pub hash: [u8; 32],
+    pub title: Box<str>,
+    pub subtitle: Box<str>,
     pub tempo: u16,
     pub pages: u16,
     pub measures: u16,
-    pub time_signature: String,
-    pub lyrics: Option<String>,
-    pub instruments: Box<[String]>,
-    pub composers: Box<[String]>,
-    pub lyricists: Box<[String]>,
+    pub time_signature: Box<str>,
+    pub lyrics: Option<Box<str>>,
+    pub instruments: Box<[Box<str>]>,
+    pub composers: Box<[Box<str>]>,
+    pub lyricists: Box<[Box<str>]>,
 }
 
-#[derive(serde::Serialize, Debug)]
+#[derive(serde::Serialize, serde::Deserialize, Debug, Hash, PartialEq, Eq, Clone, Copy)]
 pub struct TagId(Uuid);
 
-#[derive(serde::Serialize, Debug)]
+impl TagId {
+    #[allow(clippy::new_without_default)]
+    pub fn new() -> Self {
+        Self(Uuid::new_v4())
+    }
+}
+
+impl Display for TagId {
+    #[inline]
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        Display::fmt(&self.0, f)
+    }
+}
+
+#[derive(serde::Serialize, serde::Deserialize, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum TagCategory {
+    LearnStatus,
+    Book,
+}
+
+#[derive(serde::Serialize, serde::Deserialize, Debug)]
 pub struct Tag {
+    pub category: TagCategory,
     pub name: String,
-    pub icon: String,
     pub color: [u8; 3],
 }

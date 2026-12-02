@@ -1,0 +1,209 @@
+use std::{collections::HashSet, path::Path, process::Stdio, sync::LazyLock};
+
+use anyhow::{Context, Result, bail};
+use futures::TryStreamExt;
+use sha2::{Digest as _, Sha256};
+use tokio::{fs::File, io::AsyncReadExt, process::Command};
+
+use crate::{
+    AppData,
+    schema::{MuseScore, Score},
+};
+
+const REPO_DIR: &str = "scores";
+
+static GIT: LazyLock<Box<[Box<str>]>> = LazyLock::new(|| {
+    std::env::var("GIT")
+        .map(|s| s.split(' ').map(|e| e.into()).collect())
+        .unwrap_or_else(|_| ["git".into()].into())
+});
+
+fn git() -> Command {
+    let mut cmd = Command::new(&*GIT[0]);
+    cmd.args(GIT[1..].iter().map(|arg| &**arg));
+    cmd
+}
+
+pub async fn sync(data: &mut AppData) -> Result<()> {
+    let repo_dir = Path::new(REPO_DIR);
+
+    if repo_dir.exists() {
+        pull_updates().await?;
+    } else {
+        clone_repo().await?;
+    }
+
+    let new_files = find_score_files().await?;
+    let mut old_files = data
+        .scores
+        .iter()
+        .filter_map(|score| score.details.as_ref())
+        .map(|details| details.file.clone())
+        .collect::<HashSet<_>>();
+    let old_removed_files = data
+        .removed_scores
+        .iter()
+        .filter_map(|score| score.details.as_ref())
+        .map(|details| details.file.clone())
+        .collect::<HashSet<_>>();
+
+    // restore removed scores that have appeared again
+    for file in old_removed_files.intersection(&new_files) {
+        let score_idx = data
+            .removed_scores
+            .iter()
+            .position(|score| {
+                score
+                    .details
+                    .as_ref()
+                    .is_some_and(|details| &details.file == file)
+            })
+            .expect("score was in intersection");
+        let score = data.removed_scores.swap_remove(score_idx);
+        data.scores.push(score);
+        old_files.insert(file.clone());
+    }
+
+    // mark missing scores as deleted
+    for file in old_files.difference(&new_files) {
+        let score_idx = data
+            .scores
+            .iter()
+            .position(|score| {
+                score
+                    .details
+                    .as_ref()
+                    .is_some_and(|details| &details.file == file)
+            })
+            .expect("score was in difference");
+        let score = data.scores.swap_remove(score_idx);
+        data.removed_scores.push(score);
+    }
+
+    // search for updated scores
+    let mut scores_to_process = vec![];
+    for score in data
+        .scores
+        .iter_mut()
+        .filter_map(|score| score.details.as_mut())
+    {
+        let new_hash = hash_file(&score.file).await?;
+        if new_hash != score.hash {
+            scores_to_process.push(score.file.clone());
+            score.hash = new_hash;
+        }
+    }
+
+    // process updated and new scores concurrently
+    scores_to_process.extend(new_files.difference(&old_files).cloned());
+    let handle = tokio::spawn({
+        async move {
+            let mut errors = vec![];
+            for file in scores_to_process {
+                println!(">>> processing {}", file.display());
+                if let Err(err) = crate::muse::convert(&file).await {
+                    errors.push((file, err));
+                }
+            }
+            errors
+        }
+    });
+
+    // save new scores
+    for file in new_files.difference(&old_files) {
+        let meta = crate::muse::get_metadata(file)
+            .await
+            .with_context(|| format!("getting metadata for {}", file.display()))?;
+        println!(">>>> adding {}", meta.title);
+        data.scores.push(Score {
+            title: meta.title.clone(),
+            source: None,
+            tags: vec![],
+            details: Some(MuseScore {
+                file: file.clone(),
+                hash: hash_file(file).await?,
+                title: meta.title,
+                subtitle: meta.subtitle,
+                tempo: meta.tempo,
+                pages: meta.pages,
+                measures: meta.measures,
+                time_signature: meta.timesig,
+                lyrics: meta.has_lyrics.then_some(meta.lyrics),
+                instruments: meta.parts.into_iter().map(|part| part.name).collect(),
+                composers: meta.text_frames_data.composers,
+                lyricists: meta.text_frames_data.poets,
+            }),
+        })
+    }
+
+    let errors = handle.await.unwrap();
+    if !errors.is_empty() {
+        bail!(
+            "failed to convert some files:{}",
+            errors
+                .iter()
+                .map(|(file, err)| format!("\n  - `{}`: {err}", file.display()))
+                .collect::<String>()
+        )
+    }
+
+    Ok(())
+}
+
+async fn hash_file(file: &Path) -> Result<[u8; 32]> {
+    let mut hasher = Sha256::new();
+    let mut file = File::open(file).await?;
+    let mut buf = [0; 4096];
+    loop {
+        let n = file.read(&mut buf).await?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Ok(hasher.finalize().into())
+}
+
+async fn run(cmd: &mut Command) -> Result<()> {
+    let mut child = cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
+    let status = child.wait().await?;
+    if !status.success() {
+        bail!(
+            "git process returned status {}",
+            status.code().unwrap_or(-1)
+        );
+    }
+    Ok(())
+}
+
+async fn pull_updates() -> Result<()> {
+    run(git()
+        .current_dir(REPO_DIR)
+        .args(["reset", "--hard", "HEAD"]))
+    .await?;
+    run(git().current_dir(REPO_DIR).args(["clean", "-df"])).await?;
+    run(git().current_dir(REPO_DIR).arg("pull")).await?;
+
+    Ok(())
+}
+
+async fn clone_repo() -> Result<()> {
+    run(git().args([
+        "clone",
+        "--recurse-submodules",
+        "git@github.com:RubixDev/Sheet-Music-Archive.git",
+        REPO_DIR,
+    ]))
+    .await?;
+
+    Ok(())
+}
+
+async fn find_score_files() -> Result<HashSet<Box<Path>>> {
+    glob_async::glob(&format!("{}/**/*.mscz", REPO_DIR))?
+        .try_filter(|path| futures::future::ready(path.is_file()))
+        .map_ok(|path| path.into())
+        .map_err(anyhow::Error::from)
+        .try_collect()
+        .await
+}

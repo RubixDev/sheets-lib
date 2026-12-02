@@ -6,8 +6,11 @@ edition = "2024"
 [dependencies]
 actix-web = "4.20.0"
 anyhow = "1.0.105"
+futures = "0.3.34"
+glob-async = "0.1.0"
 serde = { version = "1.0.229", features = ["derive", "rc"] }
 serde_json = "1.0.154"
-serde_with = "3.25.0"
+serde_with = { version = "3.25.0", features = ["hex"] }
+sha2 = "0.11.3"
 tokio = { version = "1.54.1", features = ["full"] }
-uuid = { version = "1.29.3", features = ["serde"] }
+uuid = { version = "1.29.3", features = ["serde", "v4"] }
