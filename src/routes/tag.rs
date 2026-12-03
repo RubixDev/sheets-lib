@@ -58,10 +58,10 @@ async fn update_tag(data: Data<AppState>, id: Path<TagId>, Json(tag): Json<Tag>)
 async fn delete_tag(data: Data<AppState>, id: Path<TagId>) -> HttpResponse {
     let mut data = data.0.lock().await;
     data.tags.remove(&id);
-    for score in &mut data.scores {
+    for score in data.scores.values_mut() {
         score.tags.retain(|tag| tag != &*id);
     }
-    for score in &mut data.removed_scores {
+    for score in data.removed_scores.values_mut() {
         score.tags.retain(|tag| tag != &*id);
     }
     crate::save_to_disk(&data, || HttpResponse::NoContent().finish()).await

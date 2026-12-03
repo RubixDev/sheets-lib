@@ -1,4 +1,9 @@
-use std::{collections::HashSet, path::Path, process::Stdio, sync::LazyLock};
+use std::{
+    collections::{HashMap, HashSet},
+    path::Path,
+    process::Stdio,
+    sync::LazyLock,
+};
 
 use anyhow::{Context, Result, bail};
 use futures::TryStreamExt;
@@ -7,7 +12,7 @@ use tokio::{fs::File, io::AsyncReadExt, process::Command};
 
 use crate::{
     AppData,
-    schema::{MuseScore, Score},
+    schema::{MuseScore, Score, ScoreId},
 };
 
 const REPO_DIR: &str = "scores";
@@ -37,54 +42,41 @@ pub async fn sync(data: &mut AppData) -> Result<()> {
     let mut old_files = data
         .scores
         .iter()
-        .filter_map(|score| score.details.as_ref())
-        .map(|details| details.file.clone())
-        .collect::<HashSet<_>>();
+        .filter_map(|(&id, score)| score.details.as_ref().map(|d| (d.file.clone(), id)))
+        .collect::<HashMap<_, _>>();
     let old_removed_files = data
         .removed_scores
         .iter()
-        .filter_map(|score| score.details.as_ref())
-        .map(|details| details.file.clone())
-        .collect::<HashSet<_>>();
+        .filter_map(|(&id, score)| score.details.as_ref().map(|d| (id, d.file.clone())))
+        .collect::<Vec<_>>();
 
     // restore removed scores that have appeared again
-    for file in old_removed_files.intersection(&new_files) {
-        let score_idx = data
+    for (id, file) in old_removed_files
+        .iter()
+        .filter(|(_, file)| new_files.contains(file))
+    {
+        let score = data
             .removed_scores
-            .iter()
-            .position(|score| {
-                score
-                    .details
-                    .as_ref()
-                    .is_some_and(|details| &details.file == file)
-            })
-            .expect("score was in intersection");
-        let score = data.removed_scores.swap_remove(score_idx);
-        data.scores.push(score);
-        old_files.insert(file.clone());
+            .remove(id)
+            .expect("score was in removed_scores");
+        data.scores.insert(*id, score);
+        old_files.insert(file.clone(), *id);
     }
 
     // mark missing scores as deleted
-    for file in old_files.difference(&new_files) {
-        let score_idx = data
-            .scores
-            .iter()
-            .position(|score| {
-                score
-                    .details
-                    .as_ref()
-                    .is_some_and(|details| &details.file == file)
-            })
-            .expect("score was in difference");
-        let score = data.scores.swap_remove(score_idx);
-        data.removed_scores.push(score);
+    for (_, id) in old_files
+        .iter()
+        .filter(|(file, _)| !new_files.contains(*file))
+    {
+        let score = data.scores.remove(id).expect("score was in scores");
+        data.removed_scores.insert(*id, score);
     }
 
     // search for updated scores
     let mut scores_to_process = vec![];
     for score in data
         .scores
-        .iter_mut()
+        .values_mut()
         .filter_map(|score| score.details.as_mut())
     {
         let new_hash = hash_file(&score.file).await?;
@@ -95,7 +87,12 @@ pub async fn sync(data: &mut AppData) -> Result<()> {
     }
 
     // process updated and new scores concurrently
-    scores_to_process.extend(new_files.difference(&old_files).cloned());
+    scores_to_process.extend(
+        new_files
+            .iter()
+            .filter(|file| !old_files.contains_key(*file))
+            .cloned(),
+    );
     let handle = tokio::spawn({
         async move {
             let mut errors = vec![];
@@ -110,30 +107,36 @@ pub async fn sync(data: &mut AppData) -> Result<()> {
     });
 
     // save new scores
-    for file in new_files.difference(&old_files) {
+    for file in new_files
+        .iter()
+        .filter(|file| !old_files.contains_key(*file))
+    {
         let meta = crate::muse::get_metadata(file)
             .await
             .with_context(|| format!("getting metadata for {}", file.display()))?;
         println!(">>>> adding {}", meta.title);
-        data.scores.push(Score {
-            title: meta.title.clone(),
-            source: None,
-            tags: vec![],
-            details: Some(MuseScore {
-                file: file.clone(),
-                hash: hash_file(file).await?,
-                title: meta.title,
-                subtitle: meta.subtitle,
-                tempo: meta.tempo,
-                pages: meta.pages,
-                measures: meta.measures,
-                time_signature: meta.timesig,
-                lyrics: meta.has_lyrics.then_some(meta.lyrics),
-                instruments: meta.parts.into_iter().map(|part| part.name).collect(),
-                composers: meta.text_frames_data.composers,
-                lyricists: meta.text_frames_data.poets,
-            }),
-        })
+        data.scores.insert(
+            ScoreId::new(),
+            Score {
+                title: meta.title.clone(),
+                source: None,
+                tags: vec![],
+                details: Some(MuseScore {
+                    file: file.clone(),
+                    hash: hash_file(file).await?,
+                    title: meta.title,
+                    subtitle: meta.subtitle,
+                    tempo: meta.tempo,
+                    pages: meta.pages,
+                    measures: meta.measures,
+                    time_signature: meta.timesig,
+                    lyrics: meta.has_lyrics.then_some(meta.lyrics),
+                    instruments: meta.parts.into_iter().map(|part| part.name).collect(),
+                    composers: meta.text_frames_data.composers,
+                    lyricists: meta.text_frames_data.poets,
+                }),
+            },
+        );
     }
 
     let errors = handle.await.unwrap();
@@ -144,7 +147,7 @@ pub async fn sync(data: &mut AppData) -> Result<()> {
                 .iter()
                 .map(|(file, err)| format!("\n  - `{}`: {err}", file.display()))
                 .collect::<String>()
-        )
+        );
     }
 
     Ok(())

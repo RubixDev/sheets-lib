@@ -7,7 +7,7 @@ use actix_web::{
 use anyhow::Result;
 use tokio::{fs, sync::Mutex};
 
-use crate::schema::{Score, Tag, TagId};
+use crate::schema::{Score, ScoreId, Tag, TagId};
 
 pub mod btree;
 pub mod git;
@@ -20,8 +20,8 @@ pub const DATA_FILE: &str = "data/db.json";
 
 #[derive(Debug, serde::Serialize, serde::Deserialize, Default)]
 pub struct AppData {
-    pub scores: Vec<Score>,
-    pub removed_scores: Vec<Score>,
+    pub scores: HashMap<ScoreId, Score>,
+    pub removed_scores: HashMap<ScoreId, Score>,
     pub tags: HashMap<TagId, Tag>,
 }
 
@@ -44,6 +44,7 @@ async fn main() -> Result<()> {
     let data = fs::read_to_string(DATA_FILE)
         .await
         .map_err(anyhow::Error::from)
+        // TODO: fail if serde fails
         .and_then(|s| serde_json::from_str::<AppData>(&s).map_err(anyhow::Error::from))
         .unwrap_or_default();
     let state = Data::new(AppState(Mutex::new(data)));
