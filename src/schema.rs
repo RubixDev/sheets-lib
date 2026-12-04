@@ -9,8 +9,10 @@ pub use id::*;
 #[derive(serde::Serialize, serde::Deserialize, Debug)]
 pub struct Score {
     pub title: Box<str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub source: Option<Box<str>>,
     pub tags: Vec<TagId>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub details: Option<MuseScore>,
 }
 

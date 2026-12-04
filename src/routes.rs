@@ -5,10 +5,14 @@ use actix_web::{
 
 use crate::AppState;
 
+mod removed_score;
+mod score;
 mod tag;
 
 pub fn routes(cfg: &mut ServiceConfig) {
     cfg.service(sync)
+        .service(web::scope("/score").configure(score::routes))
+        .service(web::scope("/removed-score").configure(removed_score::routes))
         .service(web::scope("/tag").configure(tag::routes));
 }
 
