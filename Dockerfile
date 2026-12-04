@@ -18,6 +18,20 @@ RUN useradd -M builduser && \
 USER builduser
 RUN makepkg -si --noconfirm -D ttf-google
 
+##### Build Backend #####
+FROM lukemathwalker/cargo-chef:latest-rust-slim AS chef
+WORKDIR /app
+
+FROM chef AS planner
+COPY . .
+RUN cargo chef prepare --recipe-path recipe.json
+
+FROM chef AS builder
+COPY --from=planner /app/recipe.json recipe.json
+RUN cargo chef cook --release --recipe-path recipe.json
+COPY . .
+RUN cargo build --release
+
 ##### App #####
 FROM debian:stable-slim
 # Dependencies
@@ -25,6 +39,8 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         ca-certificates \
         wget \
+        git \
+        openssh-client \
         libgl1-mesa-dev \
         pipewire \
         libjack-jackd2-0 \
@@ -39,6 +55,8 @@ ARG MSCORE_VERSION=4.7.7
 ARG MSCORE_BUILD=261109195
 RUN wget "https://github.com/musescore/MuseScore/releases/download/v$MSCORE_VERSION/MuseScore-Studio-$MSCORE_VERSION.$MSCORE_BUILD-x86_64.AppImage" -O mscore
 RUN chmod +x mscore
+ENV LANG=C.UTF-8
+ENV LC_ALL=C.UTF-8
 
 # MuseSounds
 COPY --from=muse-sounds [ "/root/Muse Sounds", "/root/Muse Sounds" ]
@@ -46,6 +64,18 @@ COPY --from=muse-sounds [ "/root/Muse Sounds", "/root/Muse Sounds" ]
 # Google Fonts
 COPY --from=fonts /usr/share/fonts/google /usr/share/fonts/google
 RUN fc-cache -fv
+
+# Backend
+WORKDIR /app
+COPY --from=builder /app/target/release/sheets-lib /usr/local/bin
+EXPOSE 58575
+ENV MSCORE="/mscore --appimage-extract-and-run"
+
+# SSH config
+RUN mkdir -p /root/.ssh && cat > /root/.ssh/config <<'EOF'
+Host github.com
+    StrictHostKeyChecking accept-new
+EOF
 
 # Entrypoint
 RUN cat > /entrypoint.sh <<'EOF'
@@ -57,4 +87,4 @@ EOF
 RUN chmod +x /entrypoint.sh
 
 ENTRYPOINT [ "/entrypoint.sh" ]
-CMD [ "/bin/bash" ]
+CMD [ "/usr/local/bin/sheets-lib" ]
