@@ -1,0 +1,40 @@
+<a href="/score/{{ id() }}">
+  @if (score().details; as details) {
+    <img class="img" [src]="imgUrl(details.file)" />
+  } @else {
+    <div class="img">?</div>
+  }
+
+  <div class="overlay">
+    <strong>{{ score().title }}</strong>
+
+    <div class="tags">
+      @for (tag of (tags$ | async) ?? []; track tag.id) {
+        <app-tag [icon]="TAG_ICONS[tag.category]" [name]="tag.name" [color]="tag.color" />
+      }
+
+      @if (score().details; as details) {
+        @for (composer of details.composers.slice(0, 1); track composer) {
+          @if (composer.length < 35) {
+            <app-tag icon="person" [name]="composer" [color]="[40, 40, 40]" />
+          }
+        }
+
+        <app-tag
+          icon="description"
+          [name]="details.pages + ' page' + (details.pages !== 1 ? 's' : '')"
+          [color]="[40, 40, 80]"
+        />
+        <app-tag
+          icon="space_bar"
+          [name]="details.measures + ' measure' + (details.measures !== 1 ? 's' : '')"
+          [color]="[40, 40, 80]"
+        />
+        <app-tag icon="timer" [name]="details.time_signature" [color]="[40, 40, 80]" />
+        <app-tag icon="music_note" [name]="details.tempo + ' bpm'" [color]="[40, 40, 80]" />
+
+        <!-- TODO: maybe subtitle, instruments, and lyrics -->
+      }
+    </div>
+  </div>
+</a>

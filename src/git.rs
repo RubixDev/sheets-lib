@@ -8,12 +8,12 @@ use std::{
 use anyhow::{Context, Result, bail};
 use futures::TryStreamExt;
 use sha2::{Digest as _, Sha256};
-use tokio::{fs::File, io::AsyncReadExt, process::Command};
+use tokio::{fs::File, io::AsyncReadExt, process::Command, sync::Mutex};
 use tracing::{debug, info};
 
 use crate::{
     AppData,
-    schema::{MuseScore, Score, ScoreId},
+    schema::{Instrument, MuseScore, Score, ScoreId},
 };
 
 const REPO_DIR: &str = "scores";
@@ -30,7 +30,7 @@ fn git() -> Command {
     cmd
 }
 
-pub async fn sync(data: &mut AppData) -> Result<()> {
+pub async fn sync(data: &Mutex<AppData>) -> Result<()> {
     let repo_dir = Path::new(REPO_DIR);
 
     if repo_dir.exists() {
@@ -39,13 +39,14 @@ pub async fn sync(data: &mut AppData) -> Result<()> {
         clone_repo().await?;
     }
 
+    let mut lock = data.lock().await;
     let new_files = find_score_files().await?;
-    let mut old_files = data
+    let mut old_files = lock
         .scores
         .iter()
         .filter_map(|(&id, score)| score.details.as_ref().map(|d| (d.file.clone(), id)))
         .collect::<HashMap<_, _>>();
-    let old_removed_files = data
+    let old_removed_files = lock
         .removed_scores
         .iter()
         .filter_map(|(&id, score)| score.details.as_ref().map(|d| (id, d.file.clone())))
@@ -56,11 +57,11 @@ pub async fn sync(data: &mut AppData) -> Result<()> {
         .iter()
         .filter(|(_, file)| new_files.contains(file))
     {
-        let score = data
+        let score = lock
             .removed_scores
             .remove(id)
             .expect("score was in removed_scores");
-        data.scores.insert(*id, score);
+        lock.scores.insert(*id, score);
         old_files.insert(file.clone(), *id);
     }
 
@@ -69,13 +70,13 @@ pub async fn sync(data: &mut AppData) -> Result<()> {
         .iter()
         .filter(|(file, _)| !new_files.contains(*file))
     {
-        let score = data.scores.remove(id).expect("score was in scores");
-        data.removed_scores.insert(*id, score);
+        let score = lock.scores.remove(id).expect("score was in scores");
+        lock.removed_scores.insert(*id, score);
     }
 
     // search for updated scores
     let mut scores_to_process = vec![];
-    for score in data
+    for score in lock
         .scores
         .values_mut()
         .filter_map(|score| score.details.as_mut())
@@ -86,6 +87,8 @@ pub async fn sync(data: &mut AppData) -> Result<()> {
             score.hash = new_hash;
         }
     }
+
+    drop(lock);
 
     // process updated and new scores concurrently
     scores_to_process.extend(
@@ -116,23 +119,29 @@ pub async fn sync(data: &mut AppData) -> Result<()> {
             .await
             .with_context(|| format!("getting metadata for {}", file.display()))?;
         info!(title = meta.title, "adding new score");
-        data.scores.insert(
+        data.lock().await.scores.insert(
             ScoreId::new(),
             Score {
-                title: meta.title.clone(),
+                title: meta.title,
                 source: None,
                 tags: vec![],
                 details: Some(MuseScore {
                     file: file.clone(),
                     hash: hash_file(file).await?,
-                    title: meta.title,
                     subtitle: meta.subtitle,
                     tempo: meta.tempo,
                     pages: meta.pages,
                     measures: meta.measures,
                     time_signature: meta.timesig,
                     lyrics: meta.has_lyrics.then_some(meta.lyrics),
-                    instruments: meta.parts.into_iter().map(|part| part.name).collect(),
+                    instruments: meta
+                        .parts
+                        .into_iter()
+                        .map(|part| Instrument {
+                            id: part.instrument_id,
+                            name: part.name,
+                        })
+                        .collect(),
                     composers: meta.text_frames_data.composers,
                     lyricists: meta.text_frames_data.poets,
                 }),

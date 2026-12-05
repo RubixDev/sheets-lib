@@ -11,20 +11,20 @@ use crate::{
 };
 
 pub fn routes(cfg: &mut ServiceConfig) {
-    cfg.service(get_all_tags)
-        .service(create_tag)
-        .service(get_tag)
-        .service(update_tag)
-        .service(delete_tag);
+    cfg.service(get_all)
+        .service(create)
+        .service(get)
+        .service(update)
+        .service(delete);
 }
 
-#[get("/")]
-async fn get_all_tags(data: Data<AppState>) -> HttpResponse {
+#[get("")]
+async fn get_all(data: Data<AppState>) -> HttpResponse {
     HttpResponse::Ok().json(&data.0.lock().await.tags)
 }
 
-#[post("/")]
-async fn create_tag(data: Data<AppState>, Json(tag): Json<Tag>) -> HttpResponse {
+#[post("")]
+async fn create(data: Data<AppState>, Json(tag): Json<Tag>) -> HttpResponse {
     let id = TagId::new();
     let mut data = data.0.lock().await;
     data.tags.insert(id, tag);
@@ -37,7 +37,7 @@ async fn create_tag(data: Data<AppState>, Json(tag): Json<Tag>) -> HttpResponse 
 }
 
 #[get("/{id}")]
-async fn get_tag(data: Data<AppState>, id: Path<TagId>) -> HttpResponse {
+async fn get(data: Data<AppState>, id: Path<TagId>) -> HttpResponse {
     match &data.0.lock().await.tags.get(&id) {
         Some(tag) => HttpResponse::Ok().json(tag),
         None => HttpResponse::NotFound().finish(),
@@ -45,7 +45,7 @@ async fn get_tag(data: Data<AppState>, id: Path<TagId>) -> HttpResponse {
 }
 
 #[put("/{id}")]
-async fn update_tag(data: Data<AppState>, id: Path<TagId>, Json(tag): Json<Tag>) -> HttpResponse {
+async fn update(data: Data<AppState>, id: Path<TagId>, Json(tag): Json<Tag>) -> HttpResponse {
     let mut data = data.0.lock().await;
     if !data.tags.contains_key(&id) {
         return HttpResponse::NotFound().finish();
@@ -55,7 +55,7 @@ async fn update_tag(data: Data<AppState>, id: Path<TagId>, Json(tag): Json<Tag>)
 }
 
 #[delete("/{id}")]
-async fn delete_tag(data: Data<AppState>, id: Path<TagId>) -> HttpResponse {
+async fn delete(data: Data<AppState>, id: Path<TagId>) -> HttpResponse {
     let mut data = data.0.lock().await;
     data.tags.remove(&id);
     for score in data.scores.values_mut() {

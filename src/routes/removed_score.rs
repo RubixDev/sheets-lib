@@ -9,7 +9,7 @@ pub fn routes(cfg: &mut ServiceConfig) {
     cfg.service(get_all).service(get).service(delete);
 }
 
-#[get("/")]
+#[get("")]
 async fn get_all(data: Data<AppState>) -> HttpResponse {
     HttpResponse::Ok().json(&data.0.lock().await.removed_scores)
 }

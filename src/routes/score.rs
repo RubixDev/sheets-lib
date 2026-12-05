@@ -11,14 +11,14 @@ use crate::{
 };
 
 pub fn routes(cfg: &mut ServiceConfig) {
-    cfg.service(get_all_scores)
-        .service(create_score)
-        .service(get_score)
-        .service(update_score);
+    cfg.service(get_all)
+        .service(create)
+        .service(get)
+        .service(update);
 }
 
-#[get("/")]
-async fn get_all_scores(data: Data<AppState>) -> HttpResponse {
+#[get("")]
+async fn get_all(data: Data<AppState>) -> HttpResponse {
     HttpResponse::Ok().json(&data.0.lock().await.scores)
 }
 
@@ -30,8 +30,8 @@ pub struct CreateScoreRequest {
     pub tags: Vec<TagId>,
 }
 
-#[post("/")]
-async fn create_score(data: Data<AppState>, Json(score): Json<CreateScoreRequest>) -> HttpResponse {
+#[post("")]
+async fn create(data: Data<AppState>, Json(score): Json<CreateScoreRequest>) -> HttpResponse {
     let mut data = data.0.lock().await;
 
     if let Err(resp) = validate_tags_exist(&score.tags, &data) {
@@ -57,7 +57,7 @@ async fn create_score(data: Data<AppState>, Json(score): Json<CreateScoreRequest
 }
 
 #[get("/{id}")]
-async fn get_score(data: Data<AppState>, id: Path<ScoreId>) -> HttpResponse {
+async fn get(data: Data<AppState>, id: Path<ScoreId>) -> HttpResponse {
     match &data.0.lock().await.scores.get(&id) {
         Some(tag) => HttpResponse::Ok().json(tag),
         None => HttpResponse::NotFound().finish(),
@@ -73,7 +73,7 @@ pub struct UpdateScoreRequest {
 }
 
 #[patch("/{id}")]
-async fn update_score(
+async fn update(
     data: Data<AppState>,
     id: Path<ScoreId>,
     Json(patch): Json<UpdateScoreRequest>,

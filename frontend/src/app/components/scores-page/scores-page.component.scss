@@ -1,0 +1,7 @@
+mat-sidenav {
+  overflow: visible;
+
+  ::ng-deep .mat-drawer-inner-container {
+    overflow: visible;
+  }
+}

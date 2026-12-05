@@ -1,0 +1,57 @@
+@if (isMobile()) {
+  <button
+    matMiniFab
+    class="menu-button"
+    [class.closed]="!opened()"
+    aria-label="toggle sidebar"
+    (click)="toggle.emit()"
+  >
+    <mat-icon>menu</mat-icon>
+  </button>
+}
+
+<div class="content">
+  <h2>Sheets Lib</h2>
+
+  <mat-divider />
+
+  <button>sync</button>
+
+  <mat-divider />
+
+  - navigate between scores, removed scores, tags
+
+  <mat-divider />
+
+  <mat-form-field appearance="outline">
+    <mat-label>Search</mat-label>
+    <input matInput [(ngModel)]="search" />
+    <mat-icon matSuffix>search</mat-icon>
+  </mat-form-field>
+
+  <mat-divider />
+
+  <h3>Categorize by:</h3>
+
+  <mat-selection-list
+    [multiple]="false"
+    [ngModel]="[category()]"
+    (ngModelChange)="category.set($event[0])"
+  >
+    <mat-list-option value="">
+      <mat-icon matListItemIcon>block</mat-icon>
+      <span matListItemTitle>None</span>
+    </mat-list-option>
+
+    @for (category of TAG_CATEGORIES; track category) {
+      <mat-list-option [value]="category">
+        <mat-icon matListItemIcon>{{ TAG_ICONS[category] }}</mat-icon>
+        <span matListItemTitle>{{ category }}</span>
+      </mat-list-option>
+    }
+  </mat-selection-list>
+
+  <mat-divider />
+
+  - create placeholders
+</div>

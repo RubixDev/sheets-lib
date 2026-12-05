@@ -1,0 +1,17 @@
+<mat-accordion multi>
+  @if (filteredScores$ | async; as scores) {
+    @for (category of scores.entries(); track category[0]) {
+      @let tag = category[1][0];
+      @let scores = category[1][1];
+      <mat-expansion-panel expanded>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            <app-tag [icon]="tag.icon" [name]="tag.name" [color]="tag.color" />
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+
+        <app-score-grid [scores]="scores" />
+      </mat-expansion-panel>
+    }
+  }
+</mat-accordion>

@@ -1,0 +1,59 @@
+.img {
+  width: 100%;
+  height: 100%;
+  border-radius: 0.5rem;
+
+  // for placeholder
+  font-size: 15rem;
+  font-weight: lighter;
+  text-align: center;
+  display: grid;
+  align-items: center;
+  background-color: var(--mat-sys-surface-variant);
+  color: color-mix(in srgb, var(--mat-sys-on-surface-variant), transparent 50%);
+  user-select: none;
+}
+
+a {
+  /* display: flex; */
+  /* flex-direction: column; */
+  /* gap: .5rem; */
+  /* align-items: center; */
+
+  display: block;
+  width: 100%;
+  // TODO: this stretches non-A4 pages
+  aspect-ratio: 1 / sqrt(2);
+  position: relative;
+
+  // undo link styling
+  text-decoration: unset;
+  color: unset;
+}
+
+// TODO: maybe minimize this when not hovering
+.overlay {
+  background-image: linear-gradient(
+    to top,
+    color-mix(var(--mat-sys-surface), transparent 20%) 67%,
+    transparent
+  );
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 75%;
+  z-index: 1;
+  // the 25% is based on the width of the parent, not the height which we want,
+  // so multiply by aspect ratio
+  padding: calc(25% * sqrt(2) + 0.25rem) 1rem 0.5rem;
+  box-sizing: border-box;
+}
+
+.tags {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
