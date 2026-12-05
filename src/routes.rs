@@ -2,6 +2,7 @@ use actix_web::{
     HttpResponse, post,
     web::{self, Data, ServiceConfig},
 };
+use tracing::{info, instrument};
 
 use crate::AppState;
 
@@ -17,11 +18,13 @@ pub fn routes(cfg: &mut ServiceConfig) {
 }
 
 #[post("/sync")]
+#[instrument(name = "repo sync", skip_all)]
 async fn sync(data: Data<AppState>) -> HttpResponse {
-    println!("syncing");
+    info!("starting repo sync");
     let mut data = data.0.lock().await;
     if let Err(err) = crate::git::sync(&mut data).await {
         return HttpResponse::InternalServerError().body(err.to_string());
     }
+    info!("sync complete");
     crate::save_to_disk(&data, || HttpResponse::NoContent().finish()).await
 }

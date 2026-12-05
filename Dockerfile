@@ -70,6 +70,7 @@ WORKDIR /app
 COPY --from=builder /app/target/release/sheets-lib /usr/local/bin
 EXPOSE 58575
 ENV MSCORE="/mscore --appimage-extract-and-run"
+ENV RUST_LOG="sheets_lib=debug,info"
 
 # SSH config
 RUN mkdir -p /root/.ssh && cat > /root/.ssh/config <<'EOF'

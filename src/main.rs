@@ -41,6 +41,8 @@ pub async fn save_to_disk(data: &AppData, ok: impl FnOnce() -> HttpResponse) -> 
 
 #[actix_web::main]
 async fn main() -> Result<()> {
+    tracing_subscriber::fmt::init();
+
     let data = fs::read_to_string(DATA_FILE)
         .await
         .map_err(anyhow::Error::from)

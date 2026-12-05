@@ -9,6 +9,7 @@ use anyhow::{Context, Result, bail};
 use futures::TryStreamExt;
 use sha2::{Digest as _, Sha256};
 use tokio::{fs::File, io::AsyncReadExt, process::Command};
+use tracing::{debug, info};
 
 use crate::{
     AppData,
@@ -97,7 +98,7 @@ pub async fn sync(data: &mut AppData) -> Result<()> {
         async move {
             let mut errors = vec![];
             for file in scores_to_process {
-                println!(">>> processing {}", file.display());
+                debug!(file = %file.display(), "converting");
                 if let Err(err) = crate::muse::convert(&file).await {
                     errors.push((file, err));
                 }
@@ -114,7 +115,7 @@ pub async fn sync(data: &mut AppData) -> Result<()> {
         let meta = crate::muse::get_metadata(file)
             .await
             .with_context(|| format!("getting metadata for {}", file.display()))?;
-        println!(">>>> adding {}", meta.title);
+        info!(title = meta.title, "adding new score");
         data.scores.insert(
             ScoreId::new(),
             Score {
