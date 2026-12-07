@@ -27,11 +27,13 @@ body {
   font: var(--mat-sys-body-medium);
 
   margin: 0;
+  height: 100%;
 
   font-family: Roboto, 'Helvetica Neue', sans-serif;
 
   --mat-sidenav-container-background-color: var(--mat-sys-surface-variant);
   --mat-sidenav-container-text-color: var(--mat-sys-on-surface-variant);
+  --mat-sidenav-container-shape: 0;
   --mat-divider-color: var(--mat-sys-outline);
 }
 
@@ -54,15 +56,22 @@ body {
   font-feature-settings: 'liga';
 }
 
-button[matButton='outlined'][color='warn'] {
+button[matButton][color='warn'] {
   @include mat.button-overrides(
     (
+      text-label-text-color: var(--mat-sys-error),
       outlined-label-text-color: var(--mat-sys-error),
+      text-ripple-color: color-mix(
+          in srgb,
+          var(--mat-sys-error) calc(var(--mat-sys-pressed-state-layer-opacity) * 100%),
+          transparent
+        ),
       outlined-ripple-color: color-mix(
           in srgb,
           var(--mat-sys-error) calc(var(--mat-sys-pressed-state-layer-opacity) * 100%),
           transparent
         ),
+      text-state-layer-color: var(--mat-sys-error),
       outlined-state-layer-color: var(--mat-sys-error),
     )
   );
@@ -71,4 +80,13 @@ button[matButton='outlined'][color='warn'] {
 // keep sidenav displayed when off to the side
 .mat-drawer:not(.mat-drawer-opened):not(.mat-drawer-animating) .mat-drawer-inner-container {
   display: unset !important;
+}
+
+// allow sidenav to have visible overflow
+mat-sidenav {
+  overflow: visible !important;
+
+  .mat-drawer-inner-container {
+    overflow: visible !important;
+  }
 }

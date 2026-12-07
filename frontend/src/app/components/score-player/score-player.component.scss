@@ -1,0 +1,29 @@
+:host {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  overflow-y: hidden;
+}
+
+mat-toolbar {
+  background-color: var(--mat-sys-surface-container-high);
+  gap: 1rem;
+  // size of a small fab plus some margin on both sides
+  --mat-toolbar-standard-height: calc(40px + 1rem);
+}
+
+mat-slider {
+  flex: 1 1 auto;
+}
+
+.progress-text {
+  font: var(--mat-sys-body-large);
+}
+
+mat-tab-group {
+  overflow-y: auto;
+}
+
+:host ::ng-deep .mat-mdc-tab-body-wrapper {
+  height: 100%;
+}

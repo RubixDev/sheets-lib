@@ -1,0 +1,23 @@
+button {
+  visibility: visible;
+  position: absolute;
+  --offset: 0.5rem;
+  top: var(--offset);
+  transition: translate 400ms cubic-bezier(0.25, 0.8, 0.25, 1);
+
+  &.right {
+    right: var(--offset);
+
+    &.closed {
+      translate: calc(100% + 2 * var(--offset));
+    }
+  }
+
+  &.left {
+    left: var(--offset);
+
+    &.closed {
+      translate: calc(-100% - 2 * var(--offset));
+    }
+  }
+}

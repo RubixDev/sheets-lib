@@ -14,7 +14,8 @@ pub fn routes(cfg: &mut ServiceConfig) {
     cfg.service(get_all)
         .service(create)
         .service(get)
-        .service(update);
+        .service(update)
+        .service(get_parts);
 }
 
 #[get("")]
@@ -59,7 +60,7 @@ async fn create(data: Data<AppState>, Json(score): Json<CreateScoreRequest>) -> 
 #[get("/{id}")]
 async fn get(data: Data<AppState>, id: Path<ScoreId>) -> HttpResponse {
     match &data.0.lock().await.scores.get(&id) {
-        Some(tag) => HttpResponse::Ok().json(tag),
+        Some(score) => HttpResponse::Ok().json(score),
         None => HttpResponse::NotFound().finish(),
     }
 }
@@ -90,6 +91,10 @@ async fn update(
     };
 
     if let Some(title) = patch.title {
+        // scores with backing files shouldn't allow a title edit
+        if score.details.is_some() {
+            return HttpResponse::BadRequest().body("cannot edit title of file-backed scores");
+        }
         score.title = title;
     }
     if let Some(source) = patch.source {
@@ -119,4 +124,38 @@ fn validate_tags_exist(tags: &[TagId], data: &AppData) -> Result<(), HttpRespons
         )));
     }
     Ok(())
+}
+
+#[get("/{id}/parts")]
+async fn get_parts(data: Data<AppState>, id: Path<ScoreId>) -> HttpResponse {
+    let base_path = std::path::Path::new(crate::DATA_DIR);
+    match &data.0.lock().await.scores.get(&id) {
+        Some(score) => HttpResponse::Ok().json(
+            score
+                .details
+                .iter()
+                .flat_map(|details| {
+                    details
+                        .instruments
+                        .iter()
+                        .map(|part| part.name.as_ref())
+                        .filter(|part| {
+                            base_path
+                                .join(&details.file)
+                                .with_file_name(format!(
+                                    "{}-{part}.pdf",
+                                    details
+                                        .file
+                                        .with_extension("")
+                                        .file_name()
+                                        .expect("db should contain valid file paths")
+                                        .display(),
+                                ))
+                                .exists()
+                        })
+                })
+                .collect::<Vec<&str>>(),
+        ),
+        None => HttpResponse::NotFound().finish(),
+    }
 }

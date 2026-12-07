@@ -1,6 +1,11 @@
 <mat-sidenav-container>
-  <mat-sidenav #snav [mode]="isMobile() ? 'over' : 'side'" [opened]="!isMobile()" fixedInViewport>
-    <app-scores-sidebar [isMobile]="isMobile()" [opened]="snav.opened" (toggle)="snav.toggle()" />
+  <mat-sidenav
+    #snav
+    [mode]="breakpointService.isMobile() ? 'over' : 'side'"
+    [opened]="!breakpointService.isMobile()"
+    fixedInViewport
+  >
+    <app-scores-sidebar [opened]="snav.opened" (toggle)="snav.toggle()" />
   </mat-sidenav>
 
   <mat-sidenav-content>

@@ -1,32 +1,23 @@
-@if (isMobile()) {
-  <button
-    matMiniFab
-    class="menu-button"
-    [class.closed]="!opened()"
-    aria-label="toggle sidebar"
-    (click)="toggle.emit()"
-  >
-    <mat-icon>menu</mat-icon>
-  </button>
-}
+<app-sidebar-toggle-button [opened]="opened()" (toggle)="toggle.emit()" />
 
 <div class="content">
   <h2>Sheets Lib</h2>
 
   <mat-divider />
 
-  <button>sync</button>
+  <app-sync-button />
 
   <mat-divider />
 
+  - theme switcher<br />
   - navigate between scores, removed scores, tags
 
   <mat-divider />
 
   <mat-form-field appearance="outline">
     <mat-label>Search</mat-label>
-    <input matInput [(ngModel)]="search" />
-    <mat-icon matSuffix>search</mat-icon>
+    <input matInput type="search" [(ngModel)]="search" />
+    <mat-icon matSuffix fontIcon="search" />
   </mat-form-field>
 
   <mat-divider />
@@ -39,13 +30,13 @@
     (ngModelChange)="category.set($event[0])"
   >
     <mat-list-option value="">
-      <mat-icon matListItemIcon>block</mat-icon>
+      <mat-icon matListItemIcon fontIcon="block" />
       <span matListItemTitle>None</span>
     </mat-list-option>
 
     @for (category of TAG_CATEGORIES; track category) {
       <mat-list-option [value]="category">
-        <mat-icon matListItemIcon>{{ TAG_ICONS[category] }}</mat-icon>
+        <mat-icon matListItemIcon [fontIcon]="TAG_ICONS[category]" />
         <span matListItemTitle>{{ category }}</span>
       </mat-list-option>
     }

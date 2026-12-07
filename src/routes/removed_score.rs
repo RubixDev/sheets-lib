@@ -17,7 +17,7 @@ async fn get_all(data: Data<AppState>) -> HttpResponse {
 #[get("/{id}")]
 async fn get(data: Data<AppState>, id: Path<ScoreId>) -> HttpResponse {
     match &data.0.lock().await.removed_scores.get(&id) {
-        Some(tag) => HttpResponse::Ok().json(tag),
+        Some(score) => HttpResponse::Ok().json(score),
         None => HttpResponse::NotFound().finish(),
     }
 }

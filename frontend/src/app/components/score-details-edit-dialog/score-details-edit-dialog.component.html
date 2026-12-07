@@ -1,0 +1,56 @@
+<h3 mat-dialog-title>Edit Details of {{ data.score.title }}</h3>
+
+<form (submit)="save($event)">
+  <mat-dialog-content>
+    <fieldset>
+      @if (!data.score.details) {
+        <mat-form-field>
+          <mat-label>Title</mat-label>
+          <input matInput [formField]="form.title" />
+          <mat-icon matIconSuffix fontIcon="title" />
+        </mat-form-field>
+      }
+
+      <mat-form-field>
+        <mat-label>Source</mat-label>
+        <input matInput placeholder="https://example.com" [formField]="form.source" />
+        <mat-icon matIconSuffix fontIcon="link" />
+      </mat-form-field>
+    </fieldset>
+
+    <mat-divider />
+
+    <fieldset class="tags">
+      @for (category of TAG_CATEGORIES; track category) {
+        <div>{{ category }}</div>
+        <mat-selection-list [multiple]="false" [formField]="form.tags[category]">
+          <mat-list-option value="">None</mat-list-option>
+          @if (tagService.tags$ | async; as tags) {
+            @for (tag of Object.entries(tags); track tag[0]) {
+              @if (tag[1].category === category) {
+                <mat-list-option [value]="tag[0]">
+                  <app-tag
+                    [icon]="TAG_ICONS[category]"
+                    [name]="tag[1].name"
+                    [color]="tag[1].color"
+                  />
+                </mat-list-option>
+              }
+            }
+          }
+        </mat-selection-list>
+      }
+    </fieldset>
+  </mat-dialog-content>
+
+  <mat-dialog-actions>
+    <button matButton color="warn" mat-dialog-close>
+      <mat-icon fontIcon="cancel" />
+      Cancel
+    </button>
+    <button matButton="filled" type="submit" [disabled]="!form().valid() || loading()">
+      <mat-icon fontIcon="save" />
+      Save
+    </button>
+  </mat-dialog-actions>
+</form>

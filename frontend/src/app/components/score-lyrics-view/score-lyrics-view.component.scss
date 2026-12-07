@@ -1,0 +1,10 @@
+:host {
+  display: grid;
+  justify-content: center;
+}
+
+div {
+  max-width: min(100% - 2rem, 30rem);
+  margin-inline: auto;
+  font: var(--mat-sys-title-large);
+}

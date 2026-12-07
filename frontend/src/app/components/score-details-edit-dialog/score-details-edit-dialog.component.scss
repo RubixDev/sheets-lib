@@ -1,0 +1,16 @@
+fieldset {
+  border: none;
+
+  &.tags {
+    margin-top: 0.5rem;
+
+    div {
+      margin-top: 1rem;
+      font-weight: bold;
+    }
+  }
+}
+
+mat-form-field {
+  width: 100%;
+}

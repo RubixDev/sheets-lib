@@ -1,0 +1,32 @@
+@for (page of (pages$ | async) ?? []; track pageIndex; let pageIndex = $index) {
+  <svg [attr.viewBox]="page.viewBox">
+    @if (currentSegment$ | async; as segment) {
+      @if (segment.page == pageIndex) {
+        <rect
+          class="playback-strip"
+          [attr.x]="segment.pos.x"
+          [attr.y]="segment.pos.y"
+          [attr.width]="segment.size.x"
+          [attr.height]="segment.size.y"
+        />
+      }
+    }
+
+    <g [innerHTML]="page.html" />
+
+    @if (measures$ | async; as measures) {
+      @for (measure of measures.elements; track measure.id) {
+        @if (measure.page == pageIndex) {
+          <rect
+            class="measure-click-target"
+            [attr.x]="measure.pos.x"
+            [attr.y]="measure.pos.y"
+            [attr.width]="measure.size.x"
+            [attr.height]="measure.size.y"
+            (click)="seekTo(measures.events, measure.id)"
+          />
+        }
+      }
+    }
+  </svg>
+}

@@ -1,14 +1,22 @@
 import { HttpClient } from '@angular/common/http'
 import { inject, Injectable } from '@angular/core'
-import { map, Observable } from 'rxjs'
+import { map, Observable, shareReplay, startWith, Subject, switchMap } from 'rxjs'
 import { Score, ScoreMap } from '../model/score.model'
 
 @Injectable({ providedIn: 'root' })
 export class RemovedScoreService {
   private readonly http = inject(HttpClient)
 
-  getAll$(): Observable<ScoreMap> {
-    return this.http.get('/api/removed-score').pipe(map(scores => ScoreMap.parse(scores)))
+  private readonly reloadScores$ = new Subject<void>()
+  readonly scores$: Observable<ScoreMap> = this.reloadScores$.pipe(
+    startWith(undefined),
+    switchMap(() => this.http.get('/api/removed-score')),
+    map(scores => ScoreMap.parse(scores)),
+    shareReplay(1),
+  )
+
+  reloadScores() {
+    this.reloadScores$.next()
   }
 
   get$(id: string): Observable<Score> {

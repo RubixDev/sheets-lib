@@ -1,0 +1,19 @@
+@if (pdfParts().length > 0) {
+  <mat-tab-group>
+    <mat-tab label="Full Score">
+      <ng-template matTabContent>
+        <iframe [src]="pdfUrl()"></iframe>
+      </ng-template>
+    </mat-tab>
+
+    @for (part of pdfParts(); track part.name) {
+      <mat-tab [label]="part.name">
+        <ng-template matTabContent>
+          <iframe [src]="part.url"></iframe>
+        </ng-template>
+      </mat-tab>
+    }
+  </mat-tab-group>
+} @else {
+  <iframe [src]="pdfUrl()"></iframe>
+}

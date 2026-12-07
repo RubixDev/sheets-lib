@@ -1,0 +1,23 @@
+@if (score$ | async; as score) {
+  <mat-sidenav-container>
+    <mat-sidenav
+      #snav
+      [mode]="breakpointService.isMobile() ? 'over' : 'side'"
+      [opened]="!breakpointService.isMobile()"
+      fixedInViewport
+      position="end"
+    >
+      <app-score-sidebar
+        [opened]="snav.opened"
+        [score]="{ id: id(), ...score }"
+        (toggle)="snav.toggle()"
+      />
+    </mat-sidenav>
+
+    <mat-sidenav-content>
+      @if (score.details; as details) {
+        <app-score-player [id]="id()" [scoreDetails]="details" />
+      }
+    </mat-sidenav-content>
+  </mat-sidenav-container>
+}

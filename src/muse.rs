@@ -47,12 +47,16 @@ pub async fn convert(file: &Path) -> Result<()> {
         input: file.into(),
         output: vec![
             MuseOutput::Full(out_file.with_extension("aac").into()),
+            MuseOutput::Full(out_file.with_extension("mid").into()),
             MuseOutput::Full(out_file.with_extension("png").into()),
+            MuseOutput::Full(out_file.with_extension("svg").into()),
+            MuseOutput::Full(out_file.with_extension("mpos").into()),
+            MuseOutput::Full(out_file.with_extension("spos").into()),
             MuseOutput::Full(out_file.with_extension("pdf").into()),
             MuseOutput::Parts(
                 out_file
                     .with_file_name(format!(
-                        "{} - ",
+                        "{}-",
                         file.with_extension("")
                             .file_name()
                             .context("invalid score file path provided")?
@@ -61,6 +65,7 @@ pub async fn convert(file: &Path) -> Result<()> {
                     .into(),
                 ".pdf".into(),
             ),
+            // TODO: try to get per-part audio (seems broken currently)
         ],
     };
 

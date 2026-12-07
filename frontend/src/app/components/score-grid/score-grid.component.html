@@ -1,3 +1,3 @@
 @for (score of sortedScores(); track score.id) {
-  <app-score-grid-item [id]="score.id" [score]="score" />
+  <app-score-grid-item [id]="score.id" [score]="score" [excludeTags]="excludeTags()" />
 }

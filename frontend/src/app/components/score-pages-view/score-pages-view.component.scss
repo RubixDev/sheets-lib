@@ -1,0 +1,25 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: center;
+}
+
+svg {
+  background-color: white;
+  display: block;
+  max-width: min(100% - 1rem, 57rem);
+}
+
+.measure-click-target {
+  fill: transparent;
+  cursor: pointer;
+
+  &:hover {
+    fill: #0002;
+  }
+}
+
+.playback-strip {
+  fill: #bcff;
+}

@@ -3,8 +3,8 @@ FROM debian:stable-slim AS muse-sounds
 RUN apt-get update && apt-get install -y wget
 RUN wget 'https://muse-cdn.com/Muse_Sounds_Manager_x64.deb'
 RUN apt-get install -y ./Muse_Sounds_Manager_x64.deb libicu-dev
-# only Muse Keys by default
-ARG MUSE_SOUND_GUIDS='d6353666-c534-4c48-833e-c86f0926656f'
+# Muse Keys, Choir, Guitar, and Woodwinds in that order
+ARG MUSE_SOUND_GUIDS='d6353666-c534-4c48-833e-c86f0926656f,6a0d49c3-df4b-4f86-ad8f-61c131b7428c,90c55796-5d20-47de-ac4c-62a641b4dbed,f2fbf84c-06da-45c9-be57-f2722d9fd363'
 RUN muse-sounds-manager --headless --install-musesounds="$MUSE_SOUND_GUIDS"
 
 ##### Google Fonts #####

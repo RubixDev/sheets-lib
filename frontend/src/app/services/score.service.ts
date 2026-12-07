@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http'
 import { inject, Injectable } from '@angular/core'
-import { map, Observable } from 'rxjs'
+import { map, Observable, shareReplay, startWith, Subject, switchMap, tap } from 'rxjs'
 import { CreateScoreRequest, Score, ScoreMap, UpdateScoreRequest } from '../model/score.model'
 import * as z from 'zod'
 
@@ -8,12 +8,23 @@ import * as z from 'zod'
 export class ScoreService {
   private readonly http = inject(HttpClient)
 
-  getAll$(): Observable<ScoreMap> {
-    return this.http.get('/api/score').pipe(map(scores => ScoreMap.parse(scores)))
+  private readonly reloadScores$ = new Subject<void>()
+  readonly scores$: Observable<ScoreMap> = this.reloadScores$.pipe(
+    startWith(undefined),
+    switchMap(() => this.http.get('/api/score')),
+    map(scores => ScoreMap.parse(scores)),
+    shareReplay(1),
+  )
+
+  reloadScores() {
+    this.reloadScores$.next()
   }
 
   create$(request: CreateScoreRequest): Observable<string> {
-    return this.http.post('/api/score', request).pipe(map(id => z.string().parse(id)))
+    return this.http.post('/api/score', request).pipe(
+      map(id => z.string().parse(id)),
+      tap(() => this.reloadScores()),
+    )
   }
 
   get$(id: string): Observable<Score> {
@@ -21,6 +32,15 @@ export class ScoreService {
   }
 
   update$(id: string, request: UpdateScoreRequest): Observable<Score> {
-    return this.http.patch(`/api/score/${id}`, request).pipe(map(score => Score.parse(score)))
+    return this.http.patch(`/api/score/${id}`, request).pipe(
+      map(score => Score.parse(score)),
+      tap(() => this.reloadScores()),
+    )
+  }
+
+  getParts$(id: string): Observable<string[]> {
+    return this.http
+      .get(`/api/score/${id}/parts`)
+      .pipe(map(parts => z.array(z.string()).parse(parts)))
   }
 }

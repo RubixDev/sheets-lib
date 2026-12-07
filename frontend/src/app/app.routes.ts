@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router'
 import { ScoresOverviewComponent } from './components/scores-overview/scores-overview.component'
 import { ScoresPageComponent } from './components/scores-page/scores-page.component'
+import { ScorePageComponent } from './components/score-page/score-page.component'
 
 export const routes: Routes = [
   {
@@ -12,7 +13,7 @@ export const routes: Routes = [
     ],
   },
 
-  // { path: 'score/:id', component: ScorePageComponent },
+  { path: 'score/:id', component: ScorePageComponent },
 
-  { path: '**', redirectTo: '/scores/piano' },
+  { path: '**', redirectTo: '/scores?categorize=Book' },
 ]

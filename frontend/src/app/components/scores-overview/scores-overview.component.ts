@@ -1,7 +1,7 @@
 import { Component, inject, input } from '@angular/core'
 import { ScoreGridComponent } from '../score-grid/score-grid.component'
 import { ScoreService } from '../../services/score.service'
-import { combineLatest, map, shareReplay } from 'rxjs'
+import { combineLatest, map } from 'rxjs'
 import { toObservable } from '@angular/core/rxjs-interop'
 import { AsyncPipe } from '@angular/common'
 import { Tag, TAG_ICONS } from '../../model/tag.model'
@@ -22,19 +22,18 @@ export class ScoresOverviewComponent {
   private readonly scoreService = inject(ScoreService)
   private readonly tagService = inject(TagService)
 
+  protected readonly Object = Object
+
   readonly instrument = input<string>()
 
-  private readonly query = queryParams<QueryParams>()
-
-  private readonly tags$ = this.tagService
-    .getAll$()
-    .pipe(shareReplay({ bufferSize: 1, refCount: true }))
+  protected readonly query = queryParams<QueryParams>().asReadonly()
 
   protected readonly filteredScores$ = combineLatest({
-    scores: this.scoreService.getAll$().pipe(shareReplay({ bufferSize: 1, refCount: true })),
+    scores: this.scoreService.scores$,
     instrument: toObservable(this.instrument),
+    // TODO: maybe debounce query?
     query: toObservable(this.query),
-    tags: this.tags$,
+    tags: this.tagService.tags$,
   }).pipe(
     map(({ scores, instrument, query, tags }) => {
       // filter all scores by instrument and search
@@ -47,6 +46,7 @@ export class ScoresOverviewComponent {
               score.title.toLowerCase().includes(query.q.toLowerCase()) ||
               score.details?.subtitle?.toLowerCase()?.includes(query.q.toLowerCase()) ||
               score.details?.lyrics?.toLowerCase()?.includes(query.q.toLowerCase()) ||
+              score.details?.time_signature?.includes(query.q) ||
               score.details?.composers?.some(name =>
                 name.toLowerCase().includes(query.q?.toLowerCase() ?? ''),
               ) ||

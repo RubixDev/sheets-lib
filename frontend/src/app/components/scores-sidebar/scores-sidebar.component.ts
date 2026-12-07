@@ -8,6 +8,8 @@ import { MatButtonModule } from '@angular/material/button'
 import { FormsModule } from '@angular/forms'
 import { proxySignal, queryParams } from '@signality/core'
 import { TAG_CATEGORIES, TAG_ICONS, TagCategory } from '../../model/tag.model'
+import { SyncButtonComponent } from '../sync-button/sync-button.component'
+import { SidebarToggleButtonComponent } from '../sidebar-toggle-button/sidebar-toggle-button.component'
 
 export type QueryParams = { q?: string; categorize?: TagCategory }
 
@@ -21,16 +23,17 @@ export type QueryParams = { q?: string; categorize?: TagCategory }
     MatDividerModule,
     MatListModule,
     MatButtonModule,
+    SyncButtonComponent,
+    SidebarToggleButtonComponent,
   ],
   templateUrl: './scores-sidebar.component.html',
   styleUrl: './scores-sidebar.component.scss',
 })
 export class ScoresSidebarComponent {
-  readonly isMobile = input.required<boolean>()
   readonly opened = input.required<boolean>()
   readonly toggle = output()
 
-  private readonly query = queryParams<QueryParams>()
+  private readonly query = queryParams<QueryParams>({ replaceUrl: true })
   protected readonly search = proxySignal<QueryParams, string>(this.query, {
     get: params => params().q ?? '',
     set: (v, params) => params.update(p => ({ ...p, q: v || undefined })),

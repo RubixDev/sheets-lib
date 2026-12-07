@@ -1,0 +1,121 @@
+<app-sidebar-toggle-button side="left" [opened]="opened()" (toggle)="toggle.emit()" />
+
+<div class="content">
+  <h2>Score Details</h2>
+
+  <mat-divider />
+
+  <div class="details">
+    <span>Title</span>
+    <strong>{{ score().title }}</strong>
+
+    @if (score().details?.subtitle; as subtitle) {
+      <span>Subtitle</span>
+      <strong>{{ subtitle }}</strong>
+    }
+
+    @if (score().source; as source) {
+      <span>Source</span>
+      <strong>
+        <a [href]="source" target="_blank" rel="noopener noreferrer">
+          {{ source.slice(0, 28) }}{{ source.length > 28 ? '...' : '' }}
+          <mat-icon fontIcon="open_in_new" />
+        </a>
+      </strong>
+    }
+
+    @if (score().details; as details) {
+      @if (details.composers.length !== 0) {
+        <span>Composition</span>
+        <strong>
+          @for (composer of details.composers; track composer) {
+            {{ composer }}<br />
+          }
+        </strong>
+      }
+
+      @if (details.lyricists.length !== 0) {
+        <span>Lyrics</span>
+        <strong>
+          @for (lyricist of details.lyricists; track lyricist) {
+            {{ lyricist }}<br />
+          }
+        </strong>
+      }
+
+      <span>Instruments</span>
+      <strong>
+        @for (instrument of details.instruments; track instrument.id) {
+          {{ instrument.name }}<br />
+        }
+      </strong>
+
+      <span>Pages</span>
+      <strong>{{ details.pages }}</strong>
+
+      <span>Measures</span>
+      <strong>{{ details.measures }}</strong>
+
+      <span>Time Signature</span>
+      <strong>{{ details.time_signature }}</strong>
+
+      <span>Tempo</span>
+      <strong>{{ details.tempo }} bpm</strong>
+    }
+
+    @if (score().tags.length !== 0) {
+      @if (tagService.tags$ | async; as tags) {
+        <span>Tags</span>
+        <span class="tag-list">
+          @for (tagId of score().tags; track tagId) {
+            @let tag = tags[tagId];
+            <app-tag [icon]="TAG_ICONS[tag.category]" [name]="tag.name" [color]="tag.color" />
+          }
+        </span>
+      }
+    }
+  </div>
+
+  <button matButton="outlined" (click)="openEditDialog()">
+    <mat-icon fontIcon="edit" />
+    Edit Details
+  </button>
+
+  <mat-divider />
+
+  <div class="downloads">
+    <a matButton="outlined" href="/api/file/{{ score().id }}.mscz">
+      <mat-icon fontIcon="download" />
+      MuseScore
+      <mat-icon fontIcon="edit_document" iconPositionEnd />
+    </a>
+
+    <a
+      matButton="outlined"
+      target="_blank"
+      rel="noopener noreferrer"
+      href="/api/file/{{ score().id }}.pdf"
+    >
+      <mat-icon fontIcon="download" />
+      PDF
+      <mat-icon fontIcon="description" iconPositionEnd />
+    </a>
+
+    <a
+      matButton="outlined"
+      target="_blank"
+      rel="noopener noreferrer"
+      href="/api/file/{{ score().id }}.aac"
+    >
+      <mat-icon fontIcon="download" />
+      Audio
+      <mat-icon fontIcon="music_note" iconPositionEnd />
+    </a>
+
+    <a matButton="outlined" href="/api/file/{{ score().id }}.mid">
+      <mat-icon fontIcon="download" />
+      MIDI
+      <mat-icon fontIcon="piano" iconPositionEnd />
+    </a>
+  </div>
+</div>

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http'
 import { inject, Injectable } from '@angular/core'
-import { map, Observable } from 'rxjs'
+import { map, Observable, shareReplay, startWith, Subject, switchMap, tap } from 'rxjs'
 import { Tag, TagMap } from '../model/tag.model'
 import * as z from 'zod'
 
@@ -8,12 +8,23 @@ import * as z from 'zod'
 export class TagService {
   private readonly http = inject(HttpClient)
 
-  getAll$(): Observable<TagMap> {
-    return this.http.get('/api/tag').pipe(map(tags => TagMap.parse(tags)))
+  private readonly reloadTags$ = new Subject<void>()
+  readonly tags$: Observable<TagMap> = this.reloadTags$.pipe(
+    startWith(undefined),
+    switchMap(() => this.http.get('/api/tag')),
+    map(tags => TagMap.parse(tags)),
+    shareReplay(1),
+  )
+
+  reloadTags() {
+    this.reloadTags$.next()
   }
 
   create$(request: Tag): Observable<string> {
-    return this.http.post('/api/tag', Tag.encode(request)).pipe(map(id => z.string().parse(id)))
+    return this.http.post('/api/tag', Tag.encode(request)).pipe(
+      map(id => z.string().parse(id)),
+      tap(() => this.reloadTags()),
+    )
   }
 
   get$(id: string): Observable<Tag> {
@@ -21,10 +32,12 @@ export class TagService {
   }
 
   update$(id: string, request: Tag): Observable<void> {
-    return this.http.put<void>(`/api/tag/${id}`, Tag.encode(request))
+    return this.http
+      .put<void>(`/api/tag/${id}`, Tag.encode(request))
+      .pipe(tap(() => this.reloadTags()))
   }
 
   delete$(id: string): Observable<void> {
-    return this.http.delete<void>(`/api/tag/${id}`)
+    return this.http.delete<void>(`/api/tag/${id}`).pipe(tap(() => this.reloadTags()))
   }
 }

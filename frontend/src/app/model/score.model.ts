@@ -7,7 +7,6 @@ export const Instrument = z.object({
 export type Instrument = z.infer<typeof Instrument>
 
 export const MuseScore = z.object({
-  file: z.string(),
   subtitle: z.string(),
   tempo: z.int(),
   pages: z.int(),

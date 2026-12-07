@@ -1,0 +1,10 @@
+@let syncing = !(sync$ | async);
+
+<button matButton="outlined" [disabled]="syncing" (click)="startSync$.next(true)">
+  <mat-icon fontIcon="sync" />
+  Sync Scores
+</button>
+
+@if (syncing) {
+  <mat-spinner diameter="30" />
+}

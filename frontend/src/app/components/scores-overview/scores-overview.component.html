@@ -8,9 +8,12 @@
           <mat-panel-title>
             <app-tag [icon]="tag.icon" [name]="tag.name" [color]="tag.color" />
           </mat-panel-title>
+          <mat-panel-description>
+            {{ Object.keys(scores).length }} score{{ Object.keys(scores).length === 1 ? '' : 's' }}
+          </mat-panel-description>
         </mat-expansion-panel-header>
 
-        <app-score-grid [scores]="scores" />
+        <app-score-grid [scores]="scores" [excludeTags]="query().categorize" />
       </mat-expansion-panel>
     }
   }
