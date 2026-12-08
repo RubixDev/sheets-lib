@@ -37,6 +37,7 @@ pub struct MuseScore {
 pub enum TagCategory {
     LearnStatus,
     Book,
+    Media,
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Debug)]
