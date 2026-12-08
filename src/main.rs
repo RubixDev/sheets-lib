@@ -1,7 +1,9 @@
 use std::collections::HashMap;
 
+use actix_files::{Files, NamedFile};
 use actix_web::{
     App, HttpResponse, HttpServer,
+    dev::{ServiceRequest, ServiceResponse},
     web::{self, Data},
 };
 use anyhow::Result;
@@ -53,10 +55,23 @@ async fn main() -> Result<()> {
     HttpServer::new(move || {
         App::new()
             .service(web::scope("/api").configure(routes::routes))
+            .service(
+                Files::new("/", "./public")
+                    .prefer_utf8(true)
+                    .index_file("index.html")
+                    .default_handler(index),
+            )
             .app_data(state.clone())
     })
     .bind(("0.0.0.0", 58575))?
     .run()
     .await?;
     Ok(())
+}
+
+async fn index(req: ServiceRequest) -> actix_web::Result<ServiceResponse> {
+    let (req, _) = req.into_parts();
+    let file = NamedFile::open("./public/index.html")?;
+    let res = file.into_response(&req);
+    Ok(ServiceResponse::new(req, res))
 }

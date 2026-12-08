@@ -32,6 +32,14 @@ RUN cargo chef cook --release --recipe-path recipe.json
 COPY . .
 RUN cargo build --release
 
+##### Build Frontend #####
+FROM node:26-alpine AS frontend-builder
+WORKDIR /app
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend .
+RUN npm run build
+
 ##### App #####
 FROM debian:stable-slim
 # Dependencies
@@ -71,6 +79,9 @@ COPY --from=builder /app/target/release/sheets-lib /usr/local/bin
 EXPOSE 58575
 ENV MSCORE="/mscore --appimage-extract-and-run"
 ENV RUST_LOG="sheets_lib=debug,info"
+
+# Frontend
+COPY --from=frontend-builder /app/dist/frontend/browser /app/public
 
 # SSH config
 RUN mkdir -p /root/.ssh && cat > /root/.ssh/config <<'EOF'
