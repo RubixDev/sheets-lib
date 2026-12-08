@@ -30,6 +30,7 @@ fn git() -> Command {
     cmd
 }
 
+// TODO: auto-sync daily
 pub async fn sync(data: &Mutex<AppData>) -> Result<()> {
     let repo_dir = Path::new(REPO_DIR);
 
