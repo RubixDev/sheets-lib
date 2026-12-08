@@ -1,0 +1,74 @@
+<h3 mat-dialog-title>
+  {{ data.tag ? 'Edit' : 'Create' }}
+  Tag
+</h3>
+
+<form (submit)="save($event)">
+  <mat-dialog-content>
+    <mat-form-field>
+      <mat-label>Category</mat-label>
+      <mat-select [formField]="form.category">
+        @for (category of TAG_CATEGORIES; track category) {
+          <mat-option [value]="category">
+            <mat-icon [fontIcon]="TAG_ICONS[category]" />
+            {{ category }}
+          </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Name</mat-label>
+      <input matInput [formField]="form.name" />
+    </mat-form-field>
+
+    <div class="grid">
+      <span>Color:</span>
+      <div class="color-picker">
+        <app-color-picker #picker [formField]="form.color" />
+        <button type="button" matButton (click)="picker.randomize()">
+          <mat-icon fontIcon="casino" />
+          Randomize
+        </button>
+      </div>
+
+      <span>Preview:</span>
+      @let category = form.category().value();
+      <app-tag
+        [icon]="category ? TAG_ICONS[category] : 'question_mark'"
+        [name]="form.name().value()"
+        [color]="form.color().value()"
+      />
+    </div>
+
+    @if (data.tag) {
+      <div>
+        <button
+          type="button"
+          matButton="outlined"
+          color="warn"
+          class="delete-button"
+          (click)="delete()"
+        >
+          <mat-icon fontIcon="delete" />
+          Delete Tag
+        </button>
+      </div>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions>
+    <button matButton color="warn" mat-dialog-close>
+      <mat-icon fontIcon="cancel" />
+      Cancel
+    </button>
+    <button
+      matButton="filled"
+      type="submit"
+      [disabled]="!form().valid() || loading() || !form().dirty()"
+    >
+      <mat-icon fontIcon="save" />
+      Save
+    </button>
+  </mat-dialog-actions>
+</form>

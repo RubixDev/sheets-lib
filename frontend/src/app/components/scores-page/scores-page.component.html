@@ -1,40 +1,31 @@
-<mat-sidenav-container>
-  <mat-sidenav
-    #snav
-    [mode]="breakpointService.isMobile() ? 'over' : 'side'"
-    [opened]="!breakpointService.isMobile()"
-    fixedInViewport
-  >
-    <app-scores-sidebar [opened]="snav.opened" (toggle)="snav.toggle()" />
-  </mat-sidenav>
+<app-common-sidebar>
+  <app-scores-sidebar sidebar />
 
-  <mat-sidenav-content>
-    <nav mat-tab-nav-bar [tabPanel]="tabPanel">
+  <nav mat-tab-nav-bar [tabPanel]="tabPanel">
+    <a
+      mat-tab-link
+      routerLink="/scores"
+      routerLinkActive
+      #rla1="routerLinkActive"
+      [active]="rla1.isActive"
+      [routerLinkActiveOptions]="{ exact: true }"
+      queryParamsHandling="preserve"
+      >All</a
+    >
+    @for (instrument of (instruments$ | async) ?? []; track instrument.id) {
       <a
         mat-tab-link
-        routerLink="/scores"
+        [routerLink]="['/scores', instrument.id]"
         routerLinkActive
-        #rla1="routerLinkActive"
-        [active]="rla1.isActive"
-        [routerLinkActiveOptions]="{ exact: true }"
+        #rla="routerLinkActive"
+        [active]="rla.isActive"
         queryParamsHandling="preserve"
-        >All</a
+        >{{ instrument.name }}</a
       >
-      @for (instrument of (instruments$ | async) ?? []; track instrument.id) {
-        <a
-          mat-tab-link
-          [routerLink]="['/scores', instrument.id]"
-          routerLinkActive
-          #rla="routerLinkActive"
-          [active]="rla.isActive"
-          queryParamsHandling="preserve"
-          >{{ instrument.name }}</a
-        >
-      }
-    </nav>
+    }
+  </nav>
 
-    <mat-tab-nav-panel #tabPanel>
-      <router-outlet />
-    </mat-tab-nav-panel>
-  </mat-sidenav-content>
-</mat-sidenav-container>
+  <mat-tab-nav-panel #tabPanel>
+    <router-outlet />
+  </mat-tab-nav-panel>
+</app-common-sidebar>

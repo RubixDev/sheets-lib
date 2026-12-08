@@ -81,6 +81,13 @@
     Edit Details
   </button>
 
+  @if (!score().details) {
+    <button matButton="outlined" color="warn" (click)="deletePlaceholder()">
+      <mat-icon fontIcon="delete" />
+      Delete Score
+    </button>
+  }
+
   <mat-divider />
 
   <div class="downloads">

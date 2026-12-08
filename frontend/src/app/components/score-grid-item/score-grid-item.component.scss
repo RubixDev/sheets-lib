@@ -14,12 +14,7 @@
   user-select: none;
 }
 
-a {
-  /* display: flex; */
-  /* flex-direction: column; */
-  /* gap: .5rem; */
-  /* align-items: center; */
-
+.item {
   display: block;
   width: 100%;
   // TODO: this stretches non-A4 pages
@@ -29,6 +24,13 @@ a {
   // undo link styling
   text-decoration: unset;
   color: unset;
+}
+
+.delete-button {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  color: var(--mat-sys-error-container);
 }
 
 // TODO: maybe minimize this when not hovering

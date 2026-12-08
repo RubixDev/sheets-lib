@@ -9,8 +9,8 @@ use tracing::{info, instrument};
 
 use crate::AppState;
 
+mod archive;
 mod file;
-mod removed_score;
 mod score;
 mod tag;
 
@@ -18,7 +18,7 @@ pub fn routes(cfg: &mut ServiceConfig) {
     cfg.service(sync)
         .route("/sync", web::get().to(join_sync))
         .service(web::scope("/score").configure(score::routes))
-        .service(web::scope("/removed-score").configure(removed_score::routes))
+        .service(web::scope("/archive").configure(archive::routes))
         .service(web::scope("/tag").configure(tag::routes))
         .service(web::scope("/file").configure(file::routes));
 }

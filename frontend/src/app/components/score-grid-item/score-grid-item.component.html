@@ -1,9 +1,25 @@
-<a routerLink="/score/{{ id() }}">
+@if (archive()) {
+  <span class="item">
+    <ng-template [ngTemplateOutlet]="item" />
+  </span>
+} @else {
+  <a routerLink="/score/{{ id() }}" class="item">
+    <ng-template [ngTemplateOutlet]="item" />
+  </a>
+}
+
+<ng-template #item>
   @if (score().details; as details) {
     <!-- TODO: scroll through pages while hovering -->
     <img class="img" src="/api/file/{{ id() }}.1.png" />
   } @else {
     <div class="img">?</div>
+  }
+
+  @if (archive()) {
+    <button matIconButton class="delete-button" (click)="deleteArchived()">
+      <mat-icon fontIcon="delete" />
+    </button>
   }
 
   <div class="overlay">
@@ -38,4 +54,4 @@
       }
     </div>
   </div>
-</a>
+</ng-template>

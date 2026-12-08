@@ -1,0 +1,70 @@
+<mat-sidenav-container>
+  <mat-sidenav
+    #snav
+    [mode]="breakpointService.isMobile() ? 'over' : 'side'"
+    [opened]="!breakpointService.isMobile()"
+    fixedInViewport
+  >
+    <app-sidebar-toggle-button [opened]="snav.opened" (toggle)="snav.toggle()" />
+
+    <div class="content">
+      <h2>Sheets Lib</h2>
+
+      <mat-divider />
+
+      <app-sync-button />
+      <app-theme-picker />
+
+      <mat-divider />
+
+      <mat-nav-list>
+        <a
+          mat-list-item
+          routerLink="/scores"
+          [queryParams]="{ categorize: 'Book' }"
+          routerLinkActive
+          [routerLinkActiveOptions]="{ queryParams: 'ignored' }"
+          #rla1="routerLinkActive"
+          [activated]="rla1.isActive"
+        >
+          <span>
+            <mat-icon fontIcon="dashboard" />
+            Scores
+          </span>
+        </a>
+
+        <a
+          mat-list-item
+          routerLink="/archive"
+          routerLinkActive
+          #rla2="routerLinkActive"
+          [activated]="rla2.isActive"
+        >
+          <span>
+            <mat-icon fontIcon="archive" />
+            Archive
+          </span>
+        </a>
+
+        <a
+          mat-list-item
+          routerLink="/tags"
+          routerLinkActive
+          #rla3="routerLinkActive"
+          [activated]="rla3.isActive"
+        >
+          <span>
+            <mat-icon fontIcon="label" />
+            Tags
+          </span>
+        </a>
+      </mat-nav-list>
+
+      <ng-content select="[sidebar]" />
+    </div>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <ng-content />
+  </mat-sidenav-content>
+</mat-sidenav-container>

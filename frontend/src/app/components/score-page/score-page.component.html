@@ -1,4 +1,5 @@
-@if (score$ | async; as score) {
+@let score = score$ | async;
+@if (score) {
   <mat-sidenav-container>
     <mat-sidenav
       #snav
@@ -18,6 +19,16 @@
       @if (score.details; as details) {
         <app-score-player [id]="id()" [scoreDetails]="details" />
       }
+      <!-- TODO: show something here for placeholders -->
     </mat-sidenav-content>
   </mat-sidenav-container>
+} @else if (score === undefined) {
+  <div class="unknown">
+    <h2>We could not find this score :(</h2>
+
+    <button matButton="filled" (click)="location.back()">
+      <mat-icon fontIcon="arrow_back" />
+      Go Back
+    </button>
+  </div>
 }

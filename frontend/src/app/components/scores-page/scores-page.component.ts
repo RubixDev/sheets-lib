@@ -4,19 +4,17 @@ import { map } from 'rxjs'
 import { AsyncPipe } from '@angular/common'
 import { MatTabsModule } from '@angular/material/tabs'
 import { RouterModule } from '@angular/router'
-import { MatSidenavModule } from '@angular/material/sidenav'
 import { ScoresSidebarComponent } from '../scores-sidebar/scores-sidebar.component'
-import { BreakpointService } from '../../services/breakpoint.service'
+import { CommonSidebarComponent } from '../common-sidebar/common-sidebar.component'
 
 @Component({
   selector: 'app-scores-page',
-  imports: [AsyncPipe, MatTabsModule, RouterModule, MatSidenavModule, ScoresSidebarComponent],
+  imports: [AsyncPipe, MatTabsModule, RouterModule, ScoresSidebarComponent, CommonSidebarComponent],
   templateUrl: './scores-page.component.html',
   styleUrl: './scores-page.component.scss',
 })
 export class ScoresPageComponent {
   private readonly scoreService = inject(ScoreService)
-  protected readonly breakpointService = inject(BreakpointService)
 
   protected readonly instruments$ = this.scoreService.scores$.pipe(
     map(scores =>

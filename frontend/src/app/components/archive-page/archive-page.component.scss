@@ -1,0 +1,9 @@
+h2 {
+  max-width: min(calc(100% - 2rem), 50rem);
+  margin-top: 4rem;
+  margin-inline: auto;
+}
+
+app-score-grid {
+  margin-inline: 1rem;
+}

@@ -1,48 +1,36 @@
-<app-sidebar-toggle-button [opened]="opened()" (toggle)="toggle.emit()" />
+<mat-divider />
 
-<div class="content">
-  <h2>Sheets Lib</h2>
+<mat-form-field appearance="outline">
+  <mat-label>Search</mat-label>
+  <input matInput type="search" [(ngModel)]="search" />
+  <mat-icon matSuffix fontIcon="search" />
+</mat-form-field>
 
-  <mat-divider />
+<mat-divider />
 
-  <app-sync-button />
+<h3>Categorize by:</h3>
 
-  <mat-divider />
+<mat-selection-list
+  [multiple]="false"
+  [ngModel]="[category()]"
+  (ngModelChange)="category.set($event[0])"
+>
+  <mat-list-option value="">
+    <mat-icon matListItemIcon fontIcon="block" />
+    <span matListItemTitle>None</span>
+  </mat-list-option>
 
-  - theme switcher<br />
-  - navigate between scores, removed scores, tags
-
-  <mat-divider />
-
-  <mat-form-field appearance="outline">
-    <mat-label>Search</mat-label>
-    <input matInput type="search" [(ngModel)]="search" />
-    <mat-icon matSuffix fontIcon="search" />
-  </mat-form-field>
-
-  <mat-divider />
-
-  <h3>Categorize by:</h3>
-
-  <mat-selection-list
-    [multiple]="false"
-    [ngModel]="[category()]"
-    (ngModelChange)="category.set($event[0])"
-  >
-    <mat-list-option value="">
-      <mat-icon matListItemIcon fontIcon="block" />
-      <span matListItemTitle>None</span>
+  @for (category of TAG_CATEGORIES; track category) {
+    <mat-list-option [value]="category">
+      <mat-icon matListItemIcon [fontIcon]="TAG_ICONS[category]" />
+      <span matListItemTitle>{{ category }}</span>
     </mat-list-option>
+  }
+</mat-selection-list>
 
-    @for (category of TAG_CATEGORIES; track category) {
-      <mat-list-option [value]="category">
-        <mat-icon matListItemIcon [fontIcon]="TAG_ICONS[category]" />
-        <span matListItemTitle>{{ category }}</span>
-      </mat-list-option>
-    }
-  </mat-selection-list>
+<mat-divider />
 
-  <mat-divider />
-
-  - create placeholders
-</div>
+<button matButton="outlined" (click)="createPlaceholder()">
+  <mat-icon fontIcon="add" />
+  Add Placeholder Score
+</button>

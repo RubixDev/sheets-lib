@@ -20,6 +20,7 @@ pub fn routes(cfg: &mut ServiceConfig) {
 fn get_base_path<'a>(data: &'a AppData, id: &ScoreId) -> actix_web::Result<&'a std::path::Path> {
     data.scores
         .get(id)
+        .or_else(|| data.archive.get(id))
         .and_then(|score| score.details.as_ref())
         .map(|details| &*details.file)
         .ok_or_else(|| {

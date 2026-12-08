@@ -46,21 +46,18 @@ pub async fn sync(data: &Mutex<AppData>) -> Result<()> {
         .iter()
         .filter_map(|(&id, score)| score.details.as_ref().map(|d| (d.file.clone(), id)))
         .collect::<HashMap<_, _>>();
-    let old_removed_files = lock
-        .removed_scores
+    let old_archived_files = lock
+        .archive
         .iter()
         .filter_map(|(&id, score)| score.details.as_ref().map(|d| (id, d.file.clone())))
         .collect::<Vec<_>>();
 
-    // restore removed scores that have appeared again
-    for (id, file) in old_removed_files
+    // restore archived scores that have appeared again
+    for (id, file) in old_archived_files
         .iter()
         .filter(|(_, file)| new_files.contains(file))
     {
-        let score = lock
-            .removed_scores
-            .remove(id)
-            .expect("score was in removed_scores");
+        let score = lock.archive.remove(id).expect("score was in archive");
         lock.scores.insert(*id, score);
         old_files.insert(file.clone(), *id);
     }
@@ -71,7 +68,7 @@ pub async fn sync(data: &Mutex<AppData>) -> Result<()> {
         .filter(|(file, _)| !new_files.contains(*file))
     {
         let score = lock.scores.remove(id).expect("score was in scores");
-        lock.removed_scores.insert(*id, score);
+        lock.archive.insert(*id, score);
     }
 
     // search for updated scores

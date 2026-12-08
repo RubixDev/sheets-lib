@@ -1,0 +1,10 @@
+<app-common-sidebar>
+  <h2>
+    These scores have been deleted from the backing git repository. If they come back, they will be
+    restored automatically, unless you choose to delete them here.
+  </h2>
+
+  @if (archiveService.scores$ | async; as scores) {
+    <app-score-grid [scores]="scores" [archive]="true" />
+  }
+</app-common-sidebar>

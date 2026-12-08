@@ -12,6 +12,7 @@ import { TagCategory } from '../../model/tag.model'
 export class ScoreGridComponent {
   readonly scores = input.required<ScoreMap>()
   readonly excludeTags = input<TagCategory>()
+  readonly archive = input(false)
 
   protected readonly sortedScores = computed(() =>
     Object.entries(this.scores())

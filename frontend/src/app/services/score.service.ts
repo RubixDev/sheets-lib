@@ -38,6 +38,10 @@ export class ScoreService {
     )
   }
 
+  delete$(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/score/${id}`).pipe(tap(() => this.reloadScores()))
+  }
+
   getParts$(id: string): Observable<string[]> {
     return this.http
       .get(`/api/score/${id}/parts`)

@@ -1,4 +1,9 @@
 :host {
   display: grid;
   height: 100%;
+
+  &:has(.unknown) {
+    justify-content: center;
+    align-items: center;
+  }
 }

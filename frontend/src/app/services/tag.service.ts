@@ -27,6 +27,12 @@ export class TagService {
     )
   }
 
+  updateAll$(request: TagMap): Observable<void> {
+    return this.http
+      .put<void>('/api/tag', TagMap.encode(request))
+      .pipe(tap(() => this.reloadTags()))
+  }
+
   get$(id: string): Observable<Tag> {
     return this.http.get(`/api/tag/${id}`).pipe(map(tag => Tag.parse(tag)))
   }

@@ -1,0 +1,44 @@
+<app-common-sidebar>
+  <div class="content">
+    <mat-accordion multi>
+      @for (category of TAG_CATEGORIES; track category) {
+        <mat-expansion-panel expanded>
+          <mat-expansion-panel-header>
+            <mat-panel-title>
+              <mat-icon [fontIcon]="TAG_ICONS[category]" />
+              {{ category }}
+            </mat-panel-title>
+          </mat-expansion-panel-header>
+
+          <mat-list
+            cdkDropList
+            (cdkDropListDropped)="reorder(category, $event)"
+            [class.disabled]="loading()"
+          >
+            @for (tag of sortedTags(); track tag.id) {
+              @if (tag.category === category) {
+                <mat-list-item cdkDrag [cdkDragDisabled]="loading()">
+                  <mat-icon matListItemIcon fontIcon="drag_handle" cdkDragHandle />
+                  <app-tag
+                    matListItemTitle
+                    [icon]="TAG_ICONS[category]"
+                    [name]="tag.name"
+                    [color]="tag.color"
+                  />
+                  <button matIconButton matListItemMeta (click)="editTag(tag)">
+                    <mat-icon fontIcon="edit" />
+                  </button>
+                </mat-list-item>
+              }
+            }
+          </mat-list>
+        </mat-expansion-panel>
+      }
+    </mat-accordion>
+
+    <button matButton="outlined" (click)="createTag()">
+      <mat-icon fontIcon="add" />
+      Create Tag
+    </button>
+  </div>
+</app-common-sidebar>

@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use actix_web::{
     HttpResponse, delete, get,
     http::header,
@@ -13,6 +15,7 @@ use crate::{
 pub fn routes(cfg: &mut ServiceConfig) {
     cfg.service(get_all)
         .service(create)
+        .service(update_all)
         .service(get)
         .service(update)
         .service(delete);
@@ -34,6 +37,18 @@ async fn create(data: Data<AppState>, Json(tag): Json<Tag>) -> HttpResponse {
             .json(id)
     })
     .await
+}
+
+#[put("")]
+async fn update_all(data: Data<AppState>, Json(tags): Json<HashMap<TagId, Tag>>) -> HttpResponse {
+    let mut data = data.0.lock().await;
+    if let Some(id) = tags.keys().find(|id| !data.tags.contains_key(id)) {
+        return HttpResponse::NotFound().body(format!("tag with id {id} not found"));
+    }
+    for (id, tag) in tags {
+        data.tags.insert(id, tag);
+    }
+    crate::save_to_disk(&data, || HttpResponse::NoContent().finish()).await
 }
 
 #[get("/{id}")]
@@ -61,7 +76,7 @@ async fn delete(data: Data<AppState>, id: Path<TagId>) -> HttpResponse {
     for score in data.scores.values_mut() {
         score.tags.retain(|tag| tag != &*id);
     }
-    for score in data.removed_scores.values_mut() {
+    for score in data.archive.values_mut() {
         score.tags.retain(|tag| tag != &*id);
     }
     crate::save_to_disk(&data, || HttpResponse::NoContent().finish()).await

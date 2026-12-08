@@ -4,12 +4,13 @@ import { MatDividerModule } from '@angular/material/divider'
 import { Score } from '../../model/score.model'
 import { TagComponent } from '../tag/tag.component'
 import { TagService } from '../../services/tag.service'
-import { AsyncPipe } from '@angular/common'
+import { AsyncPipe, Location } from '@angular/common'
 import { TAG_ICONS } from '../../model/tag.model'
 import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
 import { MatDialog } from '@angular/material/dialog'
-import { ScoreDetailsEditDialogComponent } from '../score-details-edit-dialog/score-details-edit-dialog.component'
+import { EditScoreDialogComponent } from '../edit-score-dialog/edit-score-dialog.component'
+import { ScoreService } from '../../services/score.service'
 
 @Component({
   selector: 'app-score-sidebar',
@@ -26,7 +27,9 @@ import { ScoreDetailsEditDialogComponent } from '../score-details-edit-dialog/sc
 })
 export class ScoreSidebarComponent {
   protected readonly tagService = inject(TagService)
+  protected readonly scoreService = inject(ScoreService)
   protected readonly dialog = inject(MatDialog)
+  protected readonly location = inject(Location)
 
   readonly opened = input.required<boolean>()
   readonly score = input.required<Score & { id: string }>()
@@ -35,8 +38,12 @@ export class ScoreSidebarComponent {
   protected readonly TAG_ICONS = TAG_ICONS
 
   protected openEditDialog() {
-    this.dialog.open(ScoreDetailsEditDialogComponent, {
-      data: { id: this.score().id, score: this.score() },
+    this.dialog.open(EditScoreDialogComponent, {
+      data: { score: this.score() },
     })
+  }
+
+  protected deletePlaceholder() {
+    this.scoreService.delete$(this.score().id).subscribe(() => this.location.back())
   }
 }

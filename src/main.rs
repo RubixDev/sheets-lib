@@ -9,7 +9,6 @@ use tokio::{fs, sync::Mutex};
 
 use crate::schema::{Score, ScoreId, Tag, TagId};
 
-pub mod btree;
 pub mod git;
 pub mod muse;
 mod routes;
@@ -21,7 +20,7 @@ pub const DATA_FILE: &str = "data/db.json";
 #[derive(Debug, serde::Serialize, serde::Deserialize, Default)]
 pub struct AppData {
     pub scores: HashMap<ScoreId, Score>,
-    pub removed_scores: HashMap<ScoreId, Score>,
+    pub archive: HashMap<ScoreId, Score>,
     pub tags: HashMap<TagId, Tag>,
 }
 

@@ -29,7 +29,11 @@
 </mat-toolbar>
 
 <mat-tab-group [(selectedIndex)]="activeTab">
-  <mat-tab label="Interactive">
+  <mat-tab>
+    <ng-template mat-tab-label>
+      <mat-icon fontIcon="edit_document" />
+      Interactive
+    </ng-template>
     <ng-template matTabContent>
       <app-score-pages-view
         [id]="id()"
@@ -40,14 +44,24 @@
     </ng-template>
   </mat-tab>
 
-  <mat-tab label="PDF">
+  <mat-tab>
+    <ng-template mat-tab-label>
+      <mat-icon fontIcon="description" />
+      PDF
+    </ng-template>
     <ng-template matTabContent>
       <app-score-pdf-view [id]="id()" [scoreDetails]="scoreDetails()" />
     </ng-template>
   </mat-tab>
 
+  <!-- TODO: is there maybe some midi visualizer library? -->
+
   @if (scoreDetails().lyrics; as lyrics) {
-    <mat-tab label="Lyrics">
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <mat-icon fontIcon="lyrics" />
+        Lyrics
+      </ng-template>
       <ng-template matTabContent>
         <app-score-lyrics-view [lyrics]="lyrics" />
       </ng-template>

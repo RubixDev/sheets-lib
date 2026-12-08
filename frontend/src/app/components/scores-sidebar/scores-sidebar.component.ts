@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core'
+import { Component, inject } from '@angular/core'
 import { MatIconModule } from '@angular/material/icon'
 import { MatInputModule } from '@angular/material/input'
 import { MatFormFieldModule } from '@angular/material/form-field'
@@ -8,8 +8,9 @@ import { MatButtonModule } from '@angular/material/button'
 import { FormsModule } from '@angular/forms'
 import { proxySignal, queryParams } from '@signality/core'
 import { TAG_CATEGORIES, TAG_ICONS, TagCategory } from '../../model/tag.model'
-import { SyncButtonComponent } from '../sync-button/sync-button.component'
-import { SidebarToggleButtonComponent } from '../sidebar-toggle-button/sidebar-toggle-button.component'
+import { RouterModule } from '@angular/router'
+import { MatDialog } from '@angular/material/dialog'
+import { EditScoreDialogComponent } from '../edit-score-dialog/edit-score-dialog.component'
 
 export type QueryParams = { q?: string; categorize?: TagCategory }
 
@@ -19,19 +20,20 @@ export type QueryParams = { q?: string; categorize?: TagCategory }
     MatInputModule,
     MatFormFieldModule,
     MatIconModule,
-    FormsModule,
     MatDividerModule,
     MatListModule,
     MatButtonModule,
-    SyncButtonComponent,
-    SidebarToggleButtonComponent,
+    FormsModule,
+    RouterModule,
   ],
   templateUrl: './scores-sidebar.component.html',
   styleUrl: './scores-sidebar.component.scss',
 })
 export class ScoresSidebarComponent {
-  readonly opened = input.required<boolean>()
-  readonly toggle = output()
+  protected readonly TAG_CATEGORIES = TAG_CATEGORIES
+  protected readonly TAG_ICONS = TAG_ICONS
+
+  private readonly dialog = inject(MatDialog)
 
   private readonly query = queryParams<QueryParams>({ replaceUrl: true })
   protected readonly search = proxySignal<QueryParams, string>(this.query, {
@@ -43,6 +45,7 @@ export class ScoresSidebarComponent {
     set: (v, params) => params.update(p => ({ ...p, categorize: v || undefined })),
   })
 
-  protected readonly TAG_CATEGORIES = TAG_CATEGORIES
-  protected readonly TAG_ICONS = TAG_ICONS
+  protected createPlaceholder() {
+    this.dialog.open(EditScoreDialogComponent, { data: {} })
+  }
 }

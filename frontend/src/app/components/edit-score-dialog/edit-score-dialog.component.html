@@ -1,9 +1,15 @@
-<h3 mat-dialog-title>Edit Details of {{ data.score.title }}</h3>
+<h3 mat-dialog-title>
+  @if (data.score?.title; as title) {
+    Edit Details of {{ title }}
+  } @else {
+    Create Placeholder
+  }
+</h3>
 
 <form (submit)="save($event)">
   <mat-dialog-content>
     <fieldset>
-      @if (!data.score.details) {
+      @if (!data.score?.details) {
         <mat-form-field>
           <mat-label>Title</mat-label>
           <input matInput [formField]="form.title" />
@@ -48,7 +54,11 @@
       <mat-icon fontIcon="cancel" />
       Cancel
     </button>
-    <button matButton="filled" type="submit" [disabled]="!form().valid() || loading()">
+    <button
+      matButton="filled"
+      type="submit"
+      [disabled]="!form().valid() || loading() || !form().dirty()"
+    >
       <mat-icon fontIcon="save" />
       Save
     </button>

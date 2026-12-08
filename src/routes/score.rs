@@ -1,5 +1,7 @@
+use std::collections::BTreeSet;
+
 use actix_web::{
-    HttpResponse, get,
+    HttpResponse, delete, get,
     http::header,
     patch, post,
     web::{Data, Json, Path, ServiceConfig},
@@ -15,6 +17,7 @@ pub fn routes(cfg: &mut ServiceConfig) {
         .service(create)
         .service(get)
         .service(update)
+        .service(delete)
         .service(get_parts);
 }
 
@@ -35,7 +38,7 @@ pub struct CreateScoreRequest {
 async fn create(data: Data<AppState>, Json(score): Json<CreateScoreRequest>) -> HttpResponse {
     let mut data = data.0.lock().await;
 
-    if let Err(resp) = validate_tags_exist(&score.tags, &data) {
+    if let Err(resp) = validate_tags(&score.tags, &data) {
         return resp;
     }
 
@@ -82,7 +85,7 @@ async fn update(
     let mut data = data.0.lock().await;
 
     if let Some(tags) = &patch.tags
-        && let Err(resp) = validate_tags_exist(tags, &data)
+        && let Err(resp) = validate_tags(tags, &data)
     {
         return resp;
     }
@@ -109,7 +112,7 @@ async fn update(
 }
 
 #[allow(clippy::result_large_err)]
-fn validate_tags_exist(tags: &[TagId], data: &AppData) -> Result<(), HttpResponse> {
+fn validate_tags(tags: &[TagId], data: &AppData) -> Result<(), HttpResponse> {
     let unknown_tags = tags
         .iter()
         .filter(|tag| !data.tags.contains_key(tag))
@@ -123,7 +126,31 @@ fn validate_tags_exist(tags: &[TagId], data: &AppData) -> Result<(), HttpRespons
                 .collect::<String>()
         )));
     }
+
+    // validate there's at most one tag per category
+    let used_categories = tags
+        .iter()
+        .map(|tag| &data.tags[tag].category)
+        .collect::<Vec<_>>();
+    if used_categories.len() > BTreeSet::from_iter(used_categories).len() {
+        return Err(HttpResponse::BadRequest().body("only at most one tag per category is allowed"));
+    }
+
     Ok(())
+}
+
+#[delete("/{id}")]
+async fn delete(data: Data<AppState>, id: Path<ScoreId>) -> HttpResponse {
+    let mut data = data.0.lock().await;
+
+    if let Some(score) = data.scores.get(&id)
+        && score.details.is_some()
+    {
+        return HttpResponse::BadRequest().body("cannot delete file-backed scores");
+    }
+
+    data.scores.remove(&id);
+    crate::save_to_disk(&data, || HttpResponse::NoContent().finish()).await
 }
 
 #[get("/{id}/parts")]

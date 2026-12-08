@@ -7,7 +7,7 @@
 
 mat-toolbar {
   background-color: var(--mat-sys-surface-container-high);
-  gap: 1rem;
+  gap: 0.5rem;
   // size of a small fab plus some margin on both sides
   --mat-toolbar-standard-height: calc(40px + 1rem);
 }
@@ -22,6 +22,10 @@ mat-slider {
 
 mat-tab-group {
   overflow-y: auto;
+
+  mat-icon {
+    margin-right: 0.5rem;
+  }
 }
 
 :host ::ng-deep .mat-mdc-tab-body-wrapper {
