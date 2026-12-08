@@ -31,18 +31,11 @@
         <div>{{ category }}</div>
         <mat-selection-list [multiple]="false" [formField]="form.tags[category]">
           <mat-list-option value="">None</mat-list-option>
-          @if (tagService.tags$ | async; as tags) {
-            <!-- TODO: sort tags -->
-            @for (tag of Object.entries(tags); track tag[0]) {
-              @if (tag[1].category === category) {
-                <mat-list-option [value]="tag[0]">
-                  <app-tag
-                    [icon]="TAG_ICONS[category]"
-                    [name]="tag[1].name"
-                    [color]="tag[1].color"
-                  />
-                </mat-list-option>
-              }
+          @for (tag of sortedTags(); track tag.id) {
+            @if (tag.category === category) {
+              <mat-list-option [value]="tag.id">
+                <app-tag [icon]="TAG_ICONS[category]" [name]="tag.name" [color]="tag.color" />
+              </mat-list-option>
             }
           }
         </mat-selection-list>

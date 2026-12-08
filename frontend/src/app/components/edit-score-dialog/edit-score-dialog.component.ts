@@ -11,7 +11,7 @@ import { ScoreService } from '../../services/score.service'
 import { TagService } from '../../services/tag.service'
 import { MatListModule } from '@angular/material/list'
 import { TAG_CATEGORIES, TAG_ICONS, TagCategory } from '../../model/tag.model'
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop'
 import { AsyncPipe } from '@angular/common'
 import { TagComponent } from '../tag/tag.component'
 import { map, tap } from 'rxjs'
@@ -44,7 +44,7 @@ export class EditScoreDialogComponent {
   private readonly dialogRef = inject(MatDialogRef)
   protected readonly data = inject<{ score?: Score & { id: string } }>(MAT_DIALOG_DATA)
   private readonly scoreService = inject(ScoreService)
-  protected readonly tagService = inject(TagService)
+  private readonly tagService = inject(TagService)
   protected readonly router = inject(Router)
 
   protected readonly TAG_CATEGORIES = TAG_CATEGORIES
@@ -61,6 +61,17 @@ export class EditScoreDialogComponent {
     required(path.title)
   })
   protected readonly loading = signal(false)
+
+  protected readonly sortedTags = toSignal(
+    this.tagService.tags$.pipe(
+      map(tags =>
+        Object.entries(tags)
+          .map(([id, tag]) => ({ id, ...tag }))
+          .sort((a, b) => b.sort - a.sort),
+      ),
+    ),
+    { initialValue: [] },
+  )
 
   constructor() {
     const score = this.data.score
