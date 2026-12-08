@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, sync::LazyLock};
 
 use actix_files::{Files, NamedFile};
 use actix_web::{
@@ -18,6 +18,9 @@ pub mod schema;
 
 pub const DATA_DIR: &str = "data";
 pub const DATA_FILE: &str = "data/db.json";
+pub static REPO: LazyLock<String> = LazyLock::new(|| {
+    std::env::var("REPO").unwrap_or_else(|_| panic!("a REPO must be set in the environment"))
+});
 
 #[derive(Debug, serde::Serialize, serde::Deserialize, Default)]
 pub struct AppData {
@@ -43,6 +46,8 @@ pub async fn save_to_disk(data: &AppData, ok: impl FnOnce() -> HttpResponse) -> 
 #[actix_web::main]
 async fn main() -> Result<()> {
     tracing_subscriber::fmt::init();
+
+    _ = &*REPO; // assure REPO to be set
 
     let data = fs::read_to_string(DATA_FILE)
         .await

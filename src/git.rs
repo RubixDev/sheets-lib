@@ -198,13 +198,7 @@ async fn pull_updates() -> Result<()> {
 }
 
 async fn clone_repo() -> Result<()> {
-    run(git().args([
-        "clone",
-        "--recurse-submodules",
-        "git@github.com:RubixDev/Sheet-Music-Archive.git",
-        REPO_DIR,
-    ]))
-    .await?;
+    run(git().args(["clone", "--recurse-submodules", &crate::REPO, REPO_DIR])).await?;
 
     Ok(())
 }
