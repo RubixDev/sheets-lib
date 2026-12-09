@@ -1,10 +1,10 @@
 @if (archive()) {
   <span class="item">
-    <ng-template [ngTemplateOutlet]="item" />
+    <ng-container [ngTemplateOutlet]="item" />
   </span>
 } @else {
   <a routerLink="/score/{{ id() }}" class="item">
-    <ng-template [ngTemplateOutlet]="item" />
+    <ng-container [ngTemplateOutlet]="item" />
   </a>
 }
 

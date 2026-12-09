@@ -30,7 +30,7 @@
         @for (note of track.notes; track $index) {
           @let black = noteBlack(note.midi);
           @if (!black) {
-            <ng-template
+            <ng-container
               [ngTemplateOutlet]="noteTemplate"
               [ngTemplateOutletContext]="{ note, black }"
             />
@@ -40,7 +40,7 @@
         @for (note of track.notes; track $index) {
           @let black = noteBlack(note.midi);
           @if (black) {
-            <ng-template
+            <ng-container
               [ngTemplateOutlet]="noteTemplate"
               [ngTemplateOutletContext]="{ note, black }"
             />
@@ -53,7 +53,7 @@
   <!-- white keys first -->
   @for (key of keys; track key.offset) {
     @if (!key.black) {
-      <ng-template
+      <ng-container
         [ngTemplateOutlet]="keyTemplate"
         [ngTemplateOutletContext]="{ key, index: $index }"
       />
@@ -62,7 +62,7 @@
   <!-- then black keys on top -->
   @for (key of keys; track key.offset) {
     @if (key.black) {
-      <ng-template
+      <ng-container
         [ngTemplateOutlet]="keyTemplate"
         [ngTemplateOutletContext]="{ key, index: $index }"
       />
