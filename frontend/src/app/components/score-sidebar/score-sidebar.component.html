@@ -88,41 +88,43 @@
     </button>
   }
 
-  <mat-divider />
+  @if (score().details) {
+    <mat-divider />
 
-  <div class="downloads">
-    <a matButton="outlined" href="/api/file/{{ score().id }}.mscz">
-      <mat-icon fontIcon="download" />
-      MuseScore
-      <mat-icon fontIcon="edit_document" iconPositionEnd />
-    </a>
+    <div class="downloads">
+      <a matButton="outlined" href="/api/file/{{ score().id }}.mscz">
+        <mat-icon fontIcon="download" />
+        MuseScore
+        <mat-icon fontIcon="edit_document" iconPositionEnd />
+      </a>
 
-    <a
-      matButton="outlined"
-      target="_blank"
-      rel="noopener noreferrer"
-      href="/api/file/{{ score().id }}.pdf"
-    >
-      <mat-icon fontIcon="download" />
-      PDF
-      <mat-icon fontIcon="description" iconPositionEnd />
-    </a>
+      <a
+        matButton="outlined"
+        target="_blank"
+        rel="noopener noreferrer"
+        href="/api/file/{{ score().id }}.pdf"
+      >
+        <mat-icon fontIcon="download" />
+        PDF
+        <mat-icon fontIcon="description" iconPositionEnd />
+      </a>
 
-    <a
-      matButton="outlined"
-      target="_blank"
-      rel="noopener noreferrer"
-      href="/api/file/{{ score().id }}.aac"
-    >
-      <mat-icon fontIcon="download" />
-      Audio
-      <mat-icon fontIcon="music_note" iconPositionEnd />
-    </a>
+      <a
+        matButton="outlined"
+        target="_blank"
+        rel="noopener noreferrer"
+        href="/api/file/{{ score().id }}.aac"
+      >
+        <mat-icon fontIcon="download" />
+        Audio
+        <mat-icon fontIcon="music_note" iconPositionEnd />
+      </a>
 
-    <a matButton="outlined" href="/api/file/{{ score().id }}.mid">
-      <mat-icon fontIcon="download" />
-      MIDI
-      <mat-icon fontIcon="piano" iconPositionEnd />
-    </a>
-  </div>
+      <a matButton="outlined" href="/api/file/{{ score().id }}.mid">
+        <mat-icon fontIcon="download" />
+        MIDI
+        <mat-icon fontIcon="piano" iconPositionEnd />
+      </a>
+    </div>
+  }
 </div>
