@@ -1,0 +1,29 @@
+svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.note {
+  rx: 2px;
+  ry: 2px;
+  stroke: color-mix(var(--color), 45% black);
+
+  &.black {
+    fill: color-mix(var(--color), 25% black);
+  }
+}
+
+.black {
+  width: 5px;
+}
+
+.key {
+  stroke: gray;
+  stroke-width: 1px;
+  fill: var(--color);
+
+  &.black {
+    fill: color-mix(var(--color), 25% black);
+  }
+}

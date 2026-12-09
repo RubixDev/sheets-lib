@@ -1,0 +1,55 @@
+@let size = 52 * KEY_WIDTH;
+<svg [attr.viewBox]="`0 0 ${size} ${size}`" preserveAspectRatio="none">
+  @if (midi$ | async; as midi) {
+    @for (track of midi.tracks; track $index) {
+      @let color = TRACK_COLORS[$index % TRACK_COLORS.length];
+      <g [attr.fill]="color">
+        @for (note of track.notes; track $index) {
+          @let y =
+            size - KEY_HEIGHT - (note.time - (playProgress() ?? 0) + note.duration) * scale();
+          <!-- only create rect if on-screen -->
+          @if (y + note.duration * scale() >= 0 && y < size - KEY_HEIGHT) {
+            <rect
+              class="note"
+              [style.--color]="color"
+              [attr.x]="noteOffset(note.midi)"
+              [attr.y]="y"
+              [attr.width]="KEY_WIDTH"
+              [class.black]="noteBlack(note.midi)"
+              [attr.height]="note.duration * scale()"
+              [attr.data-time]="note.time"
+              [attr.data-dur]="note.duration"
+            />
+          }
+        }
+      </g>
+    }
+  }
+
+  @for (key of keys; track key.offset) {
+    <!-- white keys first -->
+    @if (!key.black) {
+      <rect
+        class="key"
+        [attr.x]="key.offset"
+        [attr.y]="size - KEY_HEIGHT"
+        [attr.width]="KEY_WIDTH"
+        [attr.height]="KEY_HEIGHT"
+        [style.--color]="activeColor($index) ?? 'white'"
+      />
+    }
+  }
+  @for (key of keys; track key.offset) {
+    <!-- then black keys on top -->
+    @if (key.black) {
+      <rect
+        class="key black"
+        [attr.x]="key.offset"
+        [attr.y]="size - KEY_HEIGHT"
+        [attr.width]="KEY_WIDTH / 2"
+        [attr.height]="BLACK_KEY_HEIGHT"
+        [style.--color]="activeColor($index) ?? 'black'"
+      />
+    }
+  }
+</svg>

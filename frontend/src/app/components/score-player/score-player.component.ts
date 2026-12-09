@@ -13,14 +13,16 @@ import { MatSliderModule } from '@angular/material/slider'
 import { FormsModule } from '@angular/forms'
 import { Location } from '@angular/common'
 import { BreakpointService } from '../../services/breakpoint.service'
+import { ScoreMidiViewComponent } from '../score-midi-view/score-midi-view.component'
 
-const TAB_NAMES = ['live', 'pdf', 'lyrics']
+const TAB_NAMES = ['live', 'pdf', 'midi', 'lyrics']
 
 @Component({
   selector: 'app-score-player',
   imports: [
     ScorePagesViewComponent,
     ScorePdfViewComponent,
+    ScoreMidiViewComponent,
     ScoreLyricsViewComponent,
     MatTabsModule,
     MatToolbarModule,

@@ -54,7 +54,19 @@
     </ng-template>
   </mat-tab>
 
-  <!-- TODO: is there maybe some midi visualizer library? -->
+  <mat-tab>
+    <ng-template mat-tab-label>
+      <mat-icon fontIcon="piano" />
+      MIDI
+    </ng-template>
+    <ng-template matTabContent>
+      <app-score-midi-view
+        [id]="id()"
+        [scoreDetails]="scoreDetails()"
+        [playProgress]="progress()"
+      />
+    </ng-template>
+  </mat-tab>
 
   @if (scoreDetails().lyrics; as lyrics) {
     <mat-tab>
