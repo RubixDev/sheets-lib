@@ -7,4 +7,10 @@ import { RouterOutlet } from '@angular/router'
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
-export class App {}
+export class App {
+  constructor() {
+    // load color scheme from local storage
+    document.querySelector('body')!.style.colorScheme =
+      window.localStorage.getItem('theme') ?? 'light dark'
+  }
+}

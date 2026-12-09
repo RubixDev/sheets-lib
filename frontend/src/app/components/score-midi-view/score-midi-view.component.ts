@@ -1,9 +1,10 @@
-import { Component, input, signal } from '@angular/core'
+import { Component, ElementRef, input, Signal, signal, viewChild } from '@angular/core'
 import { MuseScore } from '../../model/score.model'
 import { toObservable, toSignal } from '@angular/core/rxjs-interop'
 import { combineLatest, map, switchMap } from 'rxjs'
 import { Midi } from '@tonejs/midi'
-import { AsyncPipe } from '@angular/common'
+import { AsyncPipe, NgTemplateOutlet } from '@angular/common'
+import { resizeObserver } from '@signality/core'
 
 const START_KEY = 21 // midi note for A0
 const KEY_COUNT = 88
@@ -13,9 +14,13 @@ const KEYS: typeof PATTERN = Array(Math.floor(KEY_COUNT / PATTERN.length) + 1)
   .flat()
   .slice(0, KEY_COUNT)
 
+type Event = { time: number } & (
+  { type: 'beat' } | { type: 'measure' } | { type: 'timesig-change'; timesig: string }
+)
+
 @Component({
   selector: 'app-score-midi-view',
-  imports: [AsyncPipe],
+  imports: [AsyncPipe, NgTemplateOutlet],
   templateUrl: './score-midi-view.component.html',
   styleUrl: './score-midi-view.component.scss',
 })
@@ -23,16 +28,17 @@ export class ScoreMidiViewComponent {
   readonly id = input.required<string>()
   readonly scoreDetails = input.required<MuseScore>()
   readonly playProgress = input<number>()
+  readonly duration = input.required<number>()
 
   protected readonly TRACK_COLORS = [
     'lime',
     'royalblue',
     'red',
     'orange',
-    'royalblue',
-    'lime',
-    'orange',
-    'red',
+    'mediumpurple',
+    'lightseagreen',
+    'gold',
+    'orchid',
   ]
   protected readonly KEY_HEIGHT = 70
   protected readonly BLACK_KEY_HEIGHT = 45
@@ -61,16 +67,68 @@ export class ScoreMidiViewComponent {
     { initialValue: [] },
   )
 
-  protected readonly scale = signal(120)
+  protected readonly events: Signal<Event[]> = toSignal(
+    combineLatest({
+      midi: this.midi$,
+      duration: toObservable(this.duration),
+    }).pipe(
+      map(({ midi, duration }) => {
+        const totalTicks = midi.header.secondsToTicks(duration + 10)
+        return [
+          ...midi.header.timeSignatures.map(
+            timesig =>
+              ({
+                time: midi.header.ticksToSeconds(timesig.ticks),
+                type: 'timesig-change',
+                timesig: `${timesig.timeSignature[0]}/${timesig.timeSignature[1]}`,
+              }) as Event,
+          ),
+          ...(function* () {
+            let ticks = 0
+            let beat = 0
+            while (ticks <= totalTicks) {
+              const sig = midi.header.timeSignatures
+                .values()
+                .filter(sig => sig.ticks <= ticks)
+                .reduce((_, sig) => sig.timeSignature, [4, 4]) // last value of iterator, default 4/4
+
+              yield {
+                time: midi.header.ticksToSeconds(ticks),
+                type: beat === 0 ? 'measure' : 'beat',
+              } as Event
+
+              if (++beat >= sig[0]) {
+                beat = 0
+              }
+
+              ticks += (midi.header.ppq * 4) / sig[1]
+            }
+          })(),
+        ]
+      }),
+    ),
+    { initialValue: [] },
+  )
 
   protected readonly keys = KEYS.map((isBlack, i) => ({
     offset: this.noteOffset(i + START_KEY),
     black: isBlack as boolean,
   }))
 
+  protected readonly scale = signal(120)
+  private readonly svg = viewChild<ElementRef>('svg')
+  protected readonly aspectRatio = signal(1)
+
+  constructor() {
+    resizeObserver(this.svg, entries => {
+      const rect = entries[0].borderBoxSize[0]
+      this.aspectRatio.set(rect.inlineSize / rect.blockSize) // width / height
+    })
+  }
+
   protected noteOffset(note: number): number {
     const nKeys = KEYS.slice(0, note - START_KEY + 1)
-    return nKeys.filter(isBlack => !isBlack).length * 10 + (nKeys.at(-1) ? 7.5 : 0)
+    return (nKeys.filter(isBlack => !isBlack).length - 1) * 10 + (nKeys.at(-1) ? 7.5 : 0)
   }
 
   protected noteBlack(note: number): boolean {
@@ -80,7 +138,7 @@ export class ScoreMidiViewComponent {
   protected activeColor(keyIndex: number): string | undefined {
     return this.activeKeys()
       .filter(key => key.note.midi === keyIndex + START_KEY)
-      .sort((a, b) => a.note.ticks - b.note.ticks)
+      .sort((a, b) => b.note.ticks - a.note.ticks)
       .at(0)?.color
   }
 }

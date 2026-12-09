@@ -1,24 +1,48 @@
+<!-- TODO: config menu to toggle tracks, barlines and change colors and scale -->
 @let size = 52 * KEY_WIDTH;
-<svg [attr.viewBox]="`0 0 ${size} ${size}`" preserveAspectRatio="none">
+<svg
+  #svg
+  [attr.viewBox]="`0 0 ${size} ${size}`"
+  preserveAspectRatio="none"
+  [style.--aspect]="aspectRatio()"
+>
+  @for (event of events(); track event.time + event.type) {
+    @let y = size - KEY_HEIGHT - (event.time - (playProgress() ?? 0)) * scale();
+    <!-- buffer of +-10 -->
+    @if (y >= -10 && y < size - KEY_HEIGHT + 10) {
+      @if (event.type === 'measure' || event.type === 'beat') {
+        <path
+          [attr.d]="`M 0 ${y} h ${size}`"
+          stroke="gray"
+          [attr.stroke-width]="event.type == 'measure' ? '2' : '0.5'"
+          opacity="0.3"
+        />
+      } @else if (event.type === 'timesig-change') {
+        <text x="5" [attr.y]="y - 3" fill="gray" opacity="0.5">{{ event.timesig }}</text>
+      }
+    }
+  }
+
   @if (midi$ | async; as midi) {
     @for (track of midi.tracks; track $index) {
-      @let color = TRACK_COLORS[$index % TRACK_COLORS.length];
-      <g [attr.fill]="color">
+      <g [style.--color]="TRACK_COLORS[$index % TRACK_COLORS.length]">
+        <!-- white keys first -->
         @for (note of track.notes; track $index) {
-          @let y =
-            size - KEY_HEIGHT - (note.time - (playProgress() ?? 0) + note.duration) * scale();
-          <!-- only create rect if on-screen -->
-          @if (y + note.duration * scale() >= 0 && y < size - KEY_HEIGHT) {
-            <rect
-              class="note"
-              [style.--color]="color"
-              [attr.x]="noteOffset(note.midi)"
-              [attr.y]="y"
-              [attr.width]="KEY_WIDTH"
-              [class.black]="noteBlack(note.midi)"
-              [attr.height]="note.duration * scale()"
-              [attr.data-time]="note.time"
-              [attr.data-dur]="note.duration"
+          @let black = noteBlack(note.midi);
+          @if (!black) {
+            <ng-template
+              [ngTemplateOutlet]="noteTemplate"
+              [ngTemplateOutletContext]="{ note, black }"
+            />
+          }
+        }
+        <!-- then black keys on top -->
+        @for (note of track.notes; track $index) {
+          @let black = noteBlack(note.midi);
+          @if (black) {
+            <ng-template
+              [ngTemplateOutlet]="noteTemplate"
+              [ngTemplateOutletContext]="{ note, black }"
             />
           }
         }
@@ -26,30 +50,53 @@
     }
   }
 
+  <!-- white keys first -->
   @for (key of keys; track key.offset) {
-    <!-- white keys first -->
     @if (!key.black) {
-      <rect
-        class="key"
-        [attr.x]="key.offset"
-        [attr.y]="size - KEY_HEIGHT"
-        [attr.width]="KEY_WIDTH"
-        [attr.height]="KEY_HEIGHT"
-        [style.--color]="activeColor($index) ?? 'white'"
+      <ng-template
+        [ngTemplateOutlet]="keyTemplate"
+        [ngTemplateOutletContext]="{ key, index: $index }"
       />
     }
   }
+  <!-- then black keys on top -->
   @for (key of keys; track key.offset) {
-    <!-- then black keys on top -->
     @if (key.black) {
-      <rect
-        class="key black"
-        [attr.x]="key.offset"
-        [attr.y]="size - KEY_HEIGHT"
-        [attr.width]="KEY_WIDTH / 2"
-        [attr.height]="BLACK_KEY_HEIGHT"
-        [style.--color]="activeColor($index) ?? 'black'"
+      <ng-template
+        [ngTemplateOutlet]="keyTemplate"
+        [ngTemplateOutletContext]="{ key, index: $index }"
       />
     }
   }
 </svg>
+
+<ng-template #noteTemplate let-note="note" let-black="black">
+  @let y = size - KEY_HEIGHT - (note.time - (playProgress() ?? 0) + note.duration) * scale();
+  <!-- only create rect if on-screen -->
+  @if (y + note.duration * scale() >= 0 && y < size - KEY_HEIGHT) {
+    <svg:g
+      [class.black]="black"
+      [style.--x]="noteOffset(note.midi) + 'px'"
+      [style.--y]="y + 'px'"
+      [style.--width]="(black ? KEY_WIDTH / 2 : KEY_WIDTH) + 'px'"
+      [style.--height]="note.duration * scale() + 'px'"
+    >
+      <rect class="note-outline" />
+      <rect class="note" />
+    </svg:g>
+  }
+</ng-template>
+
+<ng-template #keyTemplate let-key="key" let-index="index">
+  <svg:g
+    [class.black]="key.black"
+    [style.--x]="key.offset + 'px'"
+    [style.--y]="size - KEY_HEIGHT + 'px'"
+    [style.--width]="(key.black ? KEY_WIDTH / 2 : KEY_WIDTH) + 'px'"
+    [style.--height]="(key.black ? BLACK_KEY_HEIGHT : KEY_HEIGHT) + 'px'"
+    [style.--color]="activeColor(index) ?? (key.black ? 'black' : 'white')"
+  >
+    <rect class="key-outline" />
+    <rect class="key" />
+  </svg:g>
+</ng-template>

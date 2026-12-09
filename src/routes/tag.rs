@@ -66,6 +66,7 @@ async fn update(data: Data<AppState>, id: Path<TagId>, Json(tag): Json<Tag>) -> 
         return HttpResponse::NotFound().finish();
     };
     data.tags.insert(*id, tag);
+    // TODO: category changes need to be revalidated everywhere
     crate::save_to_disk(&data, || HttpResponse::NoContent().finish()).await
 }
 

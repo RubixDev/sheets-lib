@@ -4,26 +4,58 @@ svg {
   display: block;
 }
 
-.note {
-  rx: 2px;
-  ry: 2px;
-  stroke: color-mix(var(--color), 45% black);
+.note-outline,
+.key-outline {
+  x: var(--x);
+  y: var(--y);
+  width: var(--width);
+  height: var(--height);
+}
 
-  &.black {
+.note-outline {
+  fill: color-mix(var(--color), 45% black);
+  rx: calc(3px / var(--aspect));
+  ry: 3px;
+}
+
+.note {
+  fill: var(--color);
+
+  --outline-y: 1.5px;
+  --outline-x: calc(var(--outline-y) / var(--aspect));
+  x: calc(var(--x) + var(--outline-x));
+  y: calc(var(--y) + var(--outline-y));
+  width: calc(var(--width) - 2 * var(--outline-x));
+  height: calc(var(--height) - 2 * var(--outline-y));
+  rx: calc(var(--outline-x));
+  ry: calc(var(--outline-y));
+
+  .black & {
     fill: color-mix(var(--color), 25% black);
   }
 }
 
-.black {
-  width: 5px;
+.key-outline {
+  fill: gray;
 }
 
 .key {
-  stroke: gray;
-  stroke-width: 1px;
   fill: var(--color);
 
-  &.black {
+  --outline-y: 0.75px;
+  --outline-x: calc(var(--outline-y) / var(--aspect));
+  x: calc(var(--x) + var(--outline-x));
+  y: calc(var(--y) + var(--outline-y));
+  width: calc(var(--width) - 2 * var(--outline-x));
+  height: calc(var(--height) - 2 * var(--outline-y));
+
+  .black & {
     fill: color-mix(var(--color), 25% black);
   }
+}
+
+text {
+  font-family: Roboto, 'Helvetica Neue', sans-serif;
+  font-size: 0.8em;
+  scale: calc(1 / var(--aspect)) 1;
 }
