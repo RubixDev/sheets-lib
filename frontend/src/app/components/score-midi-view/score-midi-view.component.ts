@@ -1,10 +1,13 @@
-import { Component, ElementRef, input, Signal, signal, viewChild } from '@angular/core'
+import { Component, computed, ElementRef, input, Signal, signal, viewChild } from '@angular/core'
 import { MuseScore } from '../../model/score.model'
 import { toObservable, toSignal } from '@angular/core/rxjs-interop'
 import { combineLatest, map, switchMap } from 'rxjs'
 import { Midi } from '@tonejs/midi'
 import { AsyncPipe, NgTemplateOutlet } from '@angular/common'
 import { resizeObserver } from '@signality/core'
+import { PlayerConfigMenuComponent } from '../player-config-menu/player-config-menu.component'
+import { MatSliderModule } from '@angular/material/slider'
+import { FormsModule } from '@angular/forms'
 
 const START_KEY = 21 // midi note for A0
 const KEY_COUNT = 88
@@ -20,7 +23,7 @@ type Event = { time: number } & (
 
 @Component({
   selector: 'app-score-midi-view',
-  imports: [AsyncPipe, NgTemplateOutlet],
+  imports: [AsyncPipe, NgTemplateOutlet, PlayerConfigMenuComponent, MatSliderModule, FormsModule],
   templateUrl: './score-midi-view.component.html',
   styleUrl: './score-midi-view.component.scss',
 })
@@ -115,7 +118,8 @@ export class ScoreMidiViewComponent {
     black: isBlack as boolean,
   }))
 
-  protected readonly scale = signal(120)
+  protected readonly rawScale = signal(50)
+  protected readonly scale = computed(() => Math.pow(9, this.rawScale() / 100) * 120 / 3)
   private readonly svg = viewChild<ElementRef>('svg')
   protected readonly aspectRatio = signal(1)
 

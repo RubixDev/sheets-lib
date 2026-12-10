@@ -1,0 +1,18 @@
+<button matMiniFab cdkOverlayOrigin #origin="cdkOverlayOrigin" (click)="toggle()">
+  <mat-icon fontIcon="settings" />
+</button>
+
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="open()"
+  [cdkConnectedOverlayPositions]="[
+    { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetX: 0, offsetY: 8 },
+  ]"
+  (detach)="close()"
+  (overlayOutsideClick)="close()"
+>
+  <mat-card appearance="raised" [class.closing]="closing()">
+    <ng-content />
+  </mat-card>
+</ng-template>

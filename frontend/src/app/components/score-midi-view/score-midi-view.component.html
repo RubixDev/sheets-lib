@@ -1,4 +1,9 @@
-<!-- TODO: config menu to toggle tracks, barlines and change colors and scale -->
+<app-player-config-menu>
+  <mat-slider min="0" max="100" step="1">
+    <input matSliderThumb [(ngModel)]="rawScale" />
+  </mat-slider>
+</app-player-config-menu>
+
 @let size = 52 * KEY_WIDTH;
 <svg
   #svg
