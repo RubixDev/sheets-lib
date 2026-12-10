@@ -1,29 +1,47 @@
+.pages {
+  display: flex;
+  width: calc(100% * var(--pages));
+  translate: calc((var(--page) - 1) * (100% / var(--pages)) * -1);
+  transition: translate 400ms ease-in-out;
+}
+
 .img {
   width: 100%;
-  height: 100%;
-  border-radius: 0.5rem;
 
-  // for placeholder
-  font-size: 15rem;
-  font-weight: lighter;
-  text-align: center;
-  display: grid;
-  align-items: center;
-  background-color: var(--mat-sys-surface-variant);
-  color: color-mix(in srgb, var(--mat-sys-on-surface-variant), transparent 50%);
-  user-select: none;
+  &.placeholder {
+    height: 100%;
+    font-size: 15rem;
+    font-weight: lighter;
+    text-align: center;
+    display: grid;
+    align-items: center;
+    background-color: var(--mat-sys-surface-variant);
+    color: color-mix(in srgb, var(--mat-sys-on-surface-variant), transparent 50%);
+    user-select: none;
+  }
 }
 
 .item {
   display: block;
   width: 100%;
-  // TODO: this stretches non-A4 pages
+  border-radius: 0.5rem;
+  overflow: hidden;
   aspect-ratio: 1 / sqrt(2);
   position: relative;
+  background-color: white; // for non-A4 sheet music
 
   // undo link styling
   text-decoration: unset;
   color: unset;
+
+  .title {
+    line-height: 2rem;
+  }
+
+  &:not(:hover) .overlay {
+    // TODO: try to get more than .5rem padding here (preferably 1rem)
+    translate: 0 calc(60% - 0.5rem);
+  }
 }
 
 .delete-button {
@@ -33,23 +51,24 @@
   color: var(--mat-sys-error-container);
 }
 
-// TODO: maybe minimize this when not hovering
 .overlay {
   background-image: linear-gradient(
     to top,
-    color-mix(var(--mat-sys-surface), transparent 20%) 67%,
+    color-mix(var(--mat-sys-surface), transparent 20%) 80%,
     transparent
   );
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 75%;
+  height: 125%;
   z-index: 1;
   // the 25% is based on the width of the parent, not the height which we want,
   // so multiply by aspect ratio
   padding: calc(25% * sqrt(2) + 0.25rem) 1rem 0.5rem;
   box-sizing: border-box;
+  translate: 0 0.125rem;
+  transition: translate 200ms ease-in-out;
 }
 
 .tags {
@@ -58,4 +77,8 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
+
+  & > * {
+    min-width: 0; // flexbox shenanigans (without this, the tags are allowed to grow past 100%)
+  }
 }

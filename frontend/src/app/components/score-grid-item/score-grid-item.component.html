@@ -1,19 +1,27 @@
 @if (archive()) {
-  <span class="item">
+  <span class="item" (mouseenter)="hovering$.next(true)" (mouseleave)="hovering$.next(false)">
     <ng-container [ngTemplateOutlet]="item" />
   </span>
 } @else {
-  <a routerLink="/score/{{ id() }}" class="item">
+  <a
+    routerLink="/score/{{ id() }}"
+    class="item"
+    (mouseenter)="hovering$.next(true)"
+    (mouseleave)="hovering$.next(false)"
+  >
     <ng-container [ngTemplateOutlet]="item" />
   </a>
 }
 
 <ng-template #item>
   @if (score().details; as details) {
-    <!-- TODO: scroll through pages while hovering -->
-    <img class="img" src="/api/file/{{ id() }}.1.png" />
+    <div class="pages" [style.--page]="page()" [style.--pages]="details.pages">
+      @for (page of pages(); track page) {
+        <img class="img" src="/api/file/{{ id() }}.{{ page }}.png" />
+      }
+    </div>
   } @else {
-    <div class="img">?</div>
+    <div class="img placeholder">?</div>
   }
 
   @if (archive()) {
@@ -23,7 +31,7 @@
   }
 
   <div class="overlay">
-    <strong>{{ score().title }}</strong>
+    <strong class="title">{{ score().title }}</strong>
 
     <div class="tags">
       @for (tag of (tags$ | async) ?? []; track tag.id) {
@@ -32,9 +40,7 @@
 
       @if (score().details; as details) {
         @for (composer of details.composers.slice(0, 1); track composer) {
-          @if (composer.length < 35) {
-            <app-tag icon="person" [name]="composer" [color]="[40, 40, 40]" />
-          }
+          <app-tag icon="person" [name]="composer" [color]="[40, 40, 40]" />
         }
 
         <app-tag
@@ -50,7 +56,13 @@
         <app-tag icon="timer" [name]="details.time_signature" [color]="[40, 40, 80]" />
         <app-tag icon="music_note" [name]="details.tempo + ' bpm'" [color]="[40, 40, 80]" />
 
-        <!-- TODO: maybe subtitle, instruments, and lyrics -->
+        @if (details.lyrics) {
+          <app-tag icon="lyrics" name="Lyrics" [color]="[30, 110, 30]" />
+        }
+
+        @for (instrument of details.instruments; track instrument.name) {
+          <app-tag icon="piano" [name]="instrument.name" [color]="[80, 40, 40]" />
+        }
       }
     </div>
   </div>

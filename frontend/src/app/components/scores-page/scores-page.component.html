@@ -12,7 +12,7 @@
       queryParamsHandling="preserve"
       >All</a
     >
-    @for (instrument of (instruments$ | async) ?? []; track instrument.id) {
+    @for (instrument of (instruments$ | async) ?? []; track instrument.name) {
       <a
         mat-tab-link
         [routerLink]="['/scores', instrument.id]"
