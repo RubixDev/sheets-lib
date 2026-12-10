@@ -51,7 +51,7 @@ export class ScorePlayerComponent implements OnDestroy {
     () =>
       new Howl({
         src: [`/api/file/${this.id()}.aac`],
-        html5: true,
+        // html5: true, // streaming seems to sometimes introduce syncing issues
         onplay: () => this.playing.set(true),
         onpause: () => this.playing.set(false),
         onstop: () => this.playing.set(false),

@@ -39,8 +39,12 @@
   }
 
   &:not(:hover) .overlay {
-    // TODO: try to get more than .5rem padding here (preferably 1rem)
-    translate: 0 calc(60% - 0.5rem);
+    translate: 0 calc(60% - 1.5rem);
+
+    .overlay-content {
+      // allows us to have more padding at the bottom without showing partial tags
+      clip-path: inset(0 0 calc(100% - 6rem) 0);
+    }
   }
 }
 
@@ -67,8 +71,16 @@
   // so multiply by aspect ratio
   padding: calc(25% * sqrt(2) + 0.25rem) 1rem 0.5rem;
   box-sizing: border-box;
-  translate: 0 0.125rem;
-  transition: translate 200ms ease-in-out;
+  translate: 0 2rem;
+  transition: translate 200ms cubic-bezier(0, 0, 0.2, 1);
+  will-change: translate;
+}
+
+.overlay-content {
+  height: 100%;
+  transition: clip-path 200ms cubic-bezier(0, 0, 0.2, 1);
+  clip-path: inset(0 0 0 0);
+  will-change: clip-path;
 }
 
 .tags {

@@ -1,32 +1,32 @@
 <mat-divider />
 
-<mat-form-field appearance="outline">
-  <mat-label>Search</mat-label>
-  <input matInput type="search" [(ngModel)]="search" />
-  <mat-icon matSuffix fontIcon="search" />
-</mat-form-field>
+<div>
+  <mat-form-field appearance="outline">
+    <mat-label>Search</mat-label>
+    <input matInput type="search" [(ngModel)]="search" />
+    <mat-icon matSuffix fontIcon="search" />
+  </mat-form-field>
 
-<mat-divider />
+  <h3>Categorize by:</h3>
 
-<h3>Categorize by:</h3>
-
-<mat-selection-list
-  [multiple]="false"
-  [ngModel]="[category()]"
-  (ngModelChange)="category.set($event[0])"
->
-  <mat-list-option value="">
-    <mat-icon matListItemIcon fontIcon="block" />
-    <span matListItemTitle>None</span>
-  </mat-list-option>
-
-  @for (category of TAG_CATEGORIES; track category) {
-    <mat-list-option [value]="category">
-      <mat-icon matListItemIcon [fontIcon]="TAG_ICONS[category]" />
-      <span matListItemTitle>{{ category }}</span>
+  <mat-selection-list
+    [multiple]="false"
+    [ngModel]="[category()]"
+    (ngModelChange)="category.set($event[0])"
+  >
+    <mat-list-option value="">
+      <mat-icon matListItemIcon fontIcon="block" />
+      <span matListItemTitle>None</span>
     </mat-list-option>
-  }
-</mat-selection-list>
+
+    @for (category of TAG_CATEGORIES; track category) {
+      <mat-list-option [value]="category">
+        <mat-icon matListItemIcon [fontIcon]="TAG_ICONS[category]" />
+        <span matListItemTitle>{{ category }}</span>
+      </mat-list-option>
+    }
+  </mat-selection-list>
+</div>
 
 <mat-divider />
 

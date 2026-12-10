@@ -31,39 +31,41 @@
   }
 
   <div class="overlay">
-    <strong class="title">{{ score().title }}</strong>
+    <div class="overlay-content">
+      <strong class="title">{{ score().title }}</strong>
 
-    <div class="tags">
-      @for (tag of (tags$ | async) ?? []; track tag.id) {
-        <app-tag [icon]="TAG_ICONS[tag.category]" [name]="tag.name" [color]="tag.color" />
-      }
-
-      @if (score().details; as details) {
-        @for (composer of details.composers.slice(0, 1); track composer) {
-          <app-tag icon="person" [name]="composer" [color]="[40, 40, 40]" />
+      <div class="tags">
+        @for (tag of (tags$ | async) ?? []; track tag.id) {
+          <app-tag [icon]="TAG_ICONS[tag.category]" [name]="tag.name" [color]="tag.color" />
         }
 
-        <app-tag
-          icon="description"
-          [name]="details.pages + ' page' + (details.pages !== 1 ? 's' : '')"
-          [color]="[40, 40, 80]"
-        />
-        <app-tag
-          icon="space_bar"
-          [name]="details.measures + ' measure' + (details.measures !== 1 ? 's' : '')"
-          [color]="[40, 40, 80]"
-        />
-        <app-tag icon="timer" [name]="details.time_signature" [color]="[40, 40, 80]" />
-        <app-tag icon="music_note" [name]="details.tempo + ' bpm'" [color]="[40, 40, 80]" />
+        @if (score().details; as details) {
+          @for (composer of details.composers.slice(0, 1); track composer) {
+            <app-tag icon="person" [name]="composer" [color]="[40, 40, 40]" />
+          }
 
-        @if (details.lyrics) {
-          <app-tag icon="lyrics" name="Lyrics" [color]="[30, 110, 30]" />
-        }
+          <app-tag
+            icon="description"
+            [name]="details.pages + ' page' + (details.pages !== 1 ? 's' : '')"
+            [color]="[40, 40, 80]"
+          />
+          <app-tag
+            icon="space_bar"
+            [name]="details.measures + ' measure' + (details.measures !== 1 ? 's' : '')"
+            [color]="[40, 40, 80]"
+          />
+          <app-tag icon="timer" [name]="details.time_signature" [color]="[40, 40, 80]" />
+          <app-tag icon="music_note" [name]="details.tempo + ' bpm'" [color]="[40, 40, 80]" />
 
-        @for (instrument of details.instruments; track instrument.name) {
-          <app-tag icon="piano" [name]="instrument.name" [color]="[80, 40, 40]" />
+          @if (details.lyrics) {
+            <app-tag icon="lyrics" name="Lyrics" [color]="[30, 110, 30]" />
+          }
+
+          @for (instrument of details.instruments; track instrument.name) {
+            <app-tag icon="piano" [name]="instrument.name" [color]="[80, 40, 40]" />
+          }
         }
-      }
+      </div>
     </div>
   </div>
 </ng-template>
