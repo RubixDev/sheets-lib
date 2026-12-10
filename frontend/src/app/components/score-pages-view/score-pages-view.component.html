@@ -1,8 +1,14 @@
+<app-player-config-menu>
+  <mat-slide-toggle [(ngModel)]="autoScroll"> Auto-scroll during playback </mat-slide-toggle>
+  <!-- TODO: configurable strip color -->
+</app-player-config-menu>
+
 @for (page of (pages$ | async) ?? []; track pageIndex; let pageIndex = $index) {
   <svg [attr.viewBox]="page.viewBox">
-    @if (currentSegment$ | async; as segment) {
+    @if (currentSegment(); as segment) {
       @if (segment.page == pageIndex) {
         <rect
+          #playbackStrip
           class="playback-strip"
           [attr.x]="segment.pos.x"
           [attr.y]="segment.pos.y"

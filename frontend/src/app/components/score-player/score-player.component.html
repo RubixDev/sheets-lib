@@ -28,7 +28,7 @@
   }
 </mat-toolbar>
 
-<mat-tab-group [(selectedIndex)]="activeTab">
+<mat-tab-group [(selectedIndex)]="activeTab" preserveContent>
   <mat-tab>
     <ng-template mat-tab-label>
       <mat-icon fontIcon="edit_document" />
@@ -39,6 +39,7 @@
         [id]="id()"
         [scoreDetails]="scoreDetails()"
         [playProgress]="progress()"
+        [playing]="playing()"
         (seek)="sound().seek($event); progress.set($event)"
       />
     </ng-template>
