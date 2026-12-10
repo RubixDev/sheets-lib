@@ -1,13 +1,24 @@
-import { Component, computed, ElementRef, input, Signal, signal, viewChild } from '@angular/core'
+import {
+  Component,
+  computed,
+  ElementRef,
+  input,
+  linkedSignal,
+  Signal,
+  signal,
+  viewChild,
+} from '@angular/core'
 import { MuseScore } from '../../model/score.model'
 import { toObservable, toSignal } from '@angular/core/rxjs-interop'
-import { combineLatest, map, switchMap } from 'rxjs'
+import { combineLatest, map, shareReplay, switchMap } from 'rxjs'
 import { Midi } from '@tonejs/midi'
-import { AsyncPipe, NgTemplateOutlet } from '@angular/common'
+import { NgTemplateOutlet } from '@angular/common'
 import { resizeObserver } from '@signality/core'
 import { PlayerConfigMenuComponent } from '../player-config-menu/player-config-menu.component'
 import { MatSliderModule } from '@angular/material/slider'
 import { FormsModule } from '@angular/forms'
+import { MatListModule } from '@angular/material/list'
+import { MatSlideToggleModule } from '@angular/material/slide-toggle'
 
 const START_KEY = 21 // midi note for A0
 const KEY_COUNT = 88
@@ -23,7 +34,14 @@ type Event = { time: number } & (
 
 @Component({
   selector: 'app-score-midi-view',
-  imports: [AsyncPipe, NgTemplateOutlet, PlayerConfigMenuComponent, MatSliderModule, FormsModule],
+  imports: [
+    NgTemplateOutlet,
+    PlayerConfigMenuComponent,
+    MatSliderModule,
+    MatListModule,
+    MatSlideToggleModule,
+    FormsModule,
+  ],
   templateUrl: './score-midi-view.component.html',
   styleUrl: './score-midi-view.component.scss',
 })
@@ -49,26 +67,17 @@ export class ScoreMidiViewComponent {
 
   protected readonly midi$ = toObservable(this.id).pipe(
     switchMap(id => Midi.fromUrl(`/api/file/${id}.mid`)),
+    shareReplay({ bufferSize: 1, refCount: true }),
   )
 
-  protected readonly activeKeys = toSignal(
-    combineLatest({
-      midi: this.midi$,
-      progress: toObservable(this.playProgress).pipe(map(progress => progress ?? 0)),
-    }).pipe(
-      map(({ midi, progress }) =>
-        midi.tracks.flatMap((track, i) =>
-          track.notes
-            .filter(note => note.time <= progress && note.time + note.duration >= progress)
-            .map(note => ({
-              note,
-              color: this.TRACK_COLORS[i % this.TRACK_COLORS.length],
-            })),
-        ),
-      ),
-    ),
-    { initialValue: [] },
-  )
+  protected readonly activeKeys = computed(() => {
+    const progress = this.playProgress() ?? 0
+    return this.selectedTracks().flatMap(track =>
+      track.notes
+        .filter(note => note.time <= progress && note.time + note.duration >= progress)
+        .map(note => ({ note, color: this.TRACK_COLORS[track.idx % this.TRACK_COLORS.length] })),
+    )
+  })
 
   protected readonly events: Signal<Event[]> = toSignal(
     combineLatest({
@@ -119,9 +128,29 @@ export class ScoreMidiViewComponent {
   }))
 
   protected readonly rawScale = signal(50)
-  protected readonly scale = computed(() => Math.pow(9, this.rawScale() / 100) * 120 / 3)
+  // logarithmic scale between 1/3 and 3 with 1 in the middle
+  protected readonly scale = computed(() => (Math.pow(9, this.rawScale() / 100) * 120) / 3)
   private readonly svg = viewChild<ElementRef>('svg')
   protected readonly aspectRatio = signal(1)
+
+  protected readonly tracks = toSignal(
+    this.midi$.pipe(
+      map(midi =>
+        midi.tracks.sort(
+          // always piano first
+          (a, b) => Number(b.name.startsWith('Piano')) - Number(a.name.startsWith('Piano')),
+        ),
+      ),
+    ),
+    {
+      initialValue: [],
+    },
+  )
+  protected readonly selectedTracksIndices = linkedSignal(() => this.tracks().map((_, i) => i))
+  protected readonly selectedTracks = computed(() =>
+    this.selectedTracksIndices().map(idx => ({ idx, ...this.tracks()[idx] })),
+  )
+  protected readonly showMeasures = signal(true)
 
   constructor() {
     resizeObserver(this.svg, entries => {

@@ -1,9 +1,31 @@
 <app-player-config-menu>
-  <mat-slider min="0" max="100" step="1">
-    <input matSliderThumb [(ngModel)]="rawScale" />
-  </mat-slider>
+  <div class="settings">
+    <div class="scale">
+      <span>Scale:</span>
+      <mat-slider min="0" max="100" step="1">
+        <input matSliderThumb [(ngModel)]="rawScale" />
+      </mat-slider>
+    </div>
+
+    <mat-slide-toggle [(ngModel)]="showMeasures"> Show measures </mat-slide-toggle>
+
+    <mat-selection-list [(ngModel)]="selectedTracksIndices">
+      <!-- TODO: customizable colors -->
+      @for (track of tracks(); track $index) {
+        <mat-list-option togglePosition="before" [value]="$index">
+          {{ track.name }}
+          <div
+            class="track-color-indicator"
+            matListItemIcon
+            [style.--color]="TRACK_COLORS[$index % TRACK_COLORS.length]"
+          ></div>
+        </mat-list-option>
+      }
+    </mat-selection-list>
+  </div>
 </app-player-config-menu>
 
+<!-- TODO: maybe show lyrics when in midi -->
 @let size = 52 * KEY_WIDTH;
 <svg
   #svg
@@ -11,48 +33,48 @@
   preserveAspectRatio="none"
   [style.--aspect]="aspectRatio()"
 >
-  @for (event of events(); track event.time + event.type) {
-    @let y = size - KEY_HEIGHT - (event.time - (playProgress() ?? 0)) * scale();
-    <!-- buffer of +-10 -->
-    @if (y >= -10 && y < size - KEY_HEIGHT + 10) {
-      @if (event.type === 'measure' || event.type === 'beat') {
-        <path
-          [attr.d]="`M 0 ${y} h ${size}`"
-          stroke="gray"
-          [attr.stroke-width]="event.type == 'measure' ? '2' : '0.5'"
-          opacity="0.3"
-        />
-      } @else if (event.type === 'timesig-change') {
-        <text x="5" [attr.y]="y - 3" fill="gray" opacity="0.5">{{ event.timesig }}</text>
+  @if (showMeasures()) {
+    @for (event of events(); track event.time + event.type) {
+      @let y = size - KEY_HEIGHT - (event.time - (playProgress() ?? 0)) * scale();
+      <!-- buffer of +-10 -->
+      @if (y >= -10 && y < size - KEY_HEIGHT + 10) {
+        @if (event.type === 'measure' || event.type === 'beat') {
+          <path
+            [attr.d]="`M 0 ${y} h ${size}`"
+            stroke="gray"
+            [attr.stroke-width]="event.type == 'measure' ? '2' : '0.5'"
+            opacity="0.3"
+          />
+        } @else if (event.type === 'timesig-change') {
+          <text x="5" [attr.y]="y - 3" fill="gray" opacity="0.5">{{ event.timesig }}</text>
+        }
       }
     }
   }
 
-  @if (midi$ | async; as midi) {
-    @for (track of midi.tracks; track $index) {
-      <g [style.--color]="TRACK_COLORS[$index % TRACK_COLORS.length]">
-        <!-- white keys first -->
-        @for (note of track.notes; track $index) {
-          @let black = noteBlack(note.midi);
-          @if (!black) {
-            <ng-container
-              [ngTemplateOutlet]="noteTemplate"
-              [ngTemplateOutletContext]="{ note, black }"
-            />
-          }
+  @for (track of selectedTracks(); track track.idx) {
+    <g [style.--color]="TRACK_COLORS[track.idx % TRACK_COLORS.length]">
+      <!-- white keys first -->
+      @for (note of track.notes; track $index) {
+        @let black = noteBlack(note.midi);
+        @if (!black) {
+          <ng-container
+            [ngTemplateOutlet]="noteTemplate"
+            [ngTemplateOutletContext]="{ note, black }"
+          />
         }
-        <!-- then black keys on top -->
-        @for (note of track.notes; track $index) {
-          @let black = noteBlack(note.midi);
-          @if (black) {
-            <ng-container
-              [ngTemplateOutlet]="noteTemplate"
-              [ngTemplateOutletContext]="{ note, black }"
-            />
-          }
+      }
+      <!-- then black keys on top -->
+      @for (note of track.notes; track $index) {
+        @let black = noteBlack(note.midi);
+        @if (black) {
+          <ng-container
+            [ngTemplateOutlet]="noteTemplate"
+            [ngTemplateOutletContext]="{ note, black }"
+          />
         }
-      </g>
-    }
+      }
+    </g>
   }
 
   <!-- white keys first -->
