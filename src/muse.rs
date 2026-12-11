@@ -39,10 +39,13 @@ pub async fn get_metadata(file: &Path) -> Result<MuseMeta> {
 
 pub async fn convert(file: &Path) -> Result<()> {
     let out_dir = Path::new(crate::DATA_DIR);
+    let pdf_dir = Path::new(crate::PDFS_DIR);
     let parent = file.parent().context("file has no parent")?;
     _ = tokio::fs::create_dir_all(out_dir.join(parent)).await;
+    _ = tokio::fs::create_dir_all(pdf_dir.join(parent)).await;
 
     let out_file = out_dir.join(file);
+    let pdf_out = pdf_dir.join(file);
     let job = MuseJob {
         input: file.into(),
         output: vec![
@@ -52,9 +55,9 @@ pub async fn convert(file: &Path) -> Result<()> {
             MuseOutput::Full(out_file.with_extension("svg").into()),
             MuseOutput::Full(out_file.with_extension("mpos").into()),
             MuseOutput::Full(out_file.with_extension("spos").into()),
-            MuseOutput::Full(out_file.with_extension("pdf").into()),
+            MuseOutput::Full(pdf_out.with_extension("pdf").into()),
             MuseOutput::Parts(
-                out_file
+                pdf_out
                     .with_file_name(format!(
                         "{}-",
                         file.with_extension("")

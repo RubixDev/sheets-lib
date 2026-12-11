@@ -21,6 +21,7 @@ pub const DATA_FILE: &str = "data/db.json";
 pub static REPO: LazyLock<String> = LazyLock::new(|| {
     std::env::var("REPO").unwrap_or_else(|_| panic!("a REPO must be set in the environment"))
 });
+pub const PDFS_DIR: &str = "data/pdfs";
 
 #[derive(Debug, serde::Serialize, serde::Deserialize, Default)]
 pub struct AppData {

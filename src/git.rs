@@ -9,7 +9,7 @@ use anyhow::{Context, Result, bail};
 use futures::TryStreamExt;
 use sha2::{Digest as _, Sha256};
 use tokio::{fs::File, io::AsyncReadExt, process::Command, sync::Mutex};
-use tracing::{debug, info};
+use tracing::{debug, error, info};
 
 use crate::{
     AppData,
@@ -39,6 +39,8 @@ pub async fn sync(data: &Mutex<AppData>) -> Result<()> {
     } else {
         clone_repo().await?;
     }
+
+    clear_pdfs_repo().await?;
 
     let mut lock = data.lock().await;
     let new_files = find_score_files().await?;
@@ -73,28 +75,31 @@ pub async fn sync(data: &Mutex<AppData>) -> Result<()> {
     }
 
     // search for updated scores
-    let mut scores_to_process = vec![];
-    for score in lock
-        .scores
-        .values_mut()
-        .filter_map(|score| score.details.as_mut())
-    {
-        let new_hash = hash_file(&score.file).await?;
-        if new_hash != score.hash {
-            scores_to_process.push(score.file.clone());
-            score.hash = new_hash;
+    let mut updated_scores = vec![];
+    for (id, score) in &mut lock.scores {
+        if let Some(details) = &mut score.details {
+            let new_hash = hash_file(&details.file).await?;
+            if new_hash != details.hash {
+                updated_scores.push((*id, details.file.clone()));
+                details.hash = new_hash;
+            }
         }
     }
 
     drop(lock);
 
     // process updated and new scores concurrently
+    let mut scores_to_process = updated_scores
+        .iter()
+        .map(|(_, file)| file.clone())
+        .collect::<Vec<_>>();
     scores_to_process.extend(
         new_files
             .iter()
             .filter(|file| !old_files.contains_key(*file))
             .cloned(),
     );
+    let has_updates = !scores_to_process.is_empty();
     let handle = tokio::spawn({
         async move {
             let mut errors = vec![];
@@ -147,6 +152,39 @@ pub async fn sync(data: &Mutex<AppData>) -> Result<()> {
         );
     }
 
+    // update metadata for updated scores
+    for (id, file) in updated_scores {
+        let meta = crate::muse::get_metadata(&file)
+            .await
+            .with_context(|| format!("getting metadata for {}", file.display()))?;
+        info!(title = meta.title, %id, "updating score");
+        let mut lock = data.lock().await;
+        let Some(score) = lock.scores.get_mut(&id) else {
+            error!(%id, "couldn't find updated score");
+            continue;
+        };
+        let Some(details) = &mut score.details else {
+            error!(%id, "updated score has no details to update");
+            continue;
+        };
+        details.subtitle = meta.subtitle;
+        details.tempo = meta.tempo;
+        details.pages = meta.pages;
+        details.measures = meta.measures;
+        details.time_signature = meta.timesig;
+        details.lyrics = meta.has_lyrics.then_some(meta.lyrics);
+        details.instruments = meta
+            .parts
+            .into_iter()
+            .map(|part| Instrument {
+                id: part.instrument_id,
+                name: part.name,
+            })
+            .collect();
+        details.composers = meta.text_frames_data.composers;
+        details.lyricists = meta.text_frames_data.poets;
+    }
+
     let errors = handle.await.unwrap();
     if !errors.is_empty() {
         bail!(
@@ -156,6 +194,11 @@ pub async fn sync(data: &Mutex<AppData>) -> Result<()> {
                 .map(|(file, err)| format!("\n  - `{}`: {err}", file.display()))
                 .collect::<String>()
         );
+    }
+
+    // TODO: make configurable
+    if has_updates {
+        push_pdfs().await?;
     }
 
     Ok(())
@@ -211,4 +254,43 @@ async fn find_score_files() -> Result<HashSet<Box<Path>>> {
         .map_err(anyhow::Error::from)
         .try_collect()
         .await
+}
+
+async fn clear_pdfs_repo() -> Result<()> {
+    let repo_dir = Path::new(crate::PDFS_DIR);
+
+    if !repo_dir.exists() {
+        run(git().args([
+            "clone",
+            "--recurse-submodules",
+            &crate::REPO,
+            crate::PDFS_DIR,
+        ]))
+        .await?;
+        run(git()
+            .current_dir(repo_dir)
+            .args(["switch", "--orphan", "pdfs"]))
+        .await?;
+    }
+    run(git().current_dir(repo_dir).args(["clean", "-df"])).await?;
+
+    Ok(())
+}
+
+async fn push_pdfs() -> Result<()> {
+    run(git().current_dir(crate::PDFS_DIR).args(["add", REPO_DIR])).await?;
+    // reset to before first commit
+    run(git()
+        .current_dir(crate::PDFS_DIR)
+        .args(["update-ref", "-d", "HEAD"]))
+    .await?;
+    run(git()
+        .current_dir(crate::PDFS_DIR)
+        .args(["commit", "-m", "generate pdfs"]))
+    .await?;
+    run(git().current_dir(crate::PDFS_DIR).args(["push", "--force"])).await?;
+
+    // TODO: generate readme
+
+    Ok(())
 }

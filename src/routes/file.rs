@@ -72,10 +72,13 @@ async fn get_part_or_page(
             .expect("db should contain valid file paths")
             .display()
     );
-    let path = std::path::Path::new(crate::DATA_DIR)
-        .join(path)
-        .with_file_name(&filename)
-        .with_extension(&*file_type);
+    let path = std::path::Path::new(match file_type.as_ref() {
+        "pdf" => crate::PDFS_DIR,
+        _ => crate::DATA_DIR,
+    })
+    .join(path)
+    .with_file_name(&filename)
+    .with_extension(&*file_type);
     trace!(file = %path.display(), "serving part");
 
     Ok(NamedFile::open(&path)?.set_content_disposition(inline_disposition(filename.into())))
@@ -89,9 +92,12 @@ async fn get_other(
     let (id, file_type) = path.into_inner();
     let data = data.0.lock().await;
 
-    let path = std::path::Path::new(crate::DATA_DIR)
-        .join(get_base_path(&data, &id)?)
-        .with_extension(&*file_type);
+    let path = std::path::Path::new(match file_type.as_ref() {
+        "pdf" => crate::PDFS_DIR,
+        _ => crate::DATA_DIR,
+    })
+    .join(get_base_path(&data, &id)?)
+    .with_extension(&*file_type);
     trace!(file = %path.display(), "serving other");
 
     let filename = path
