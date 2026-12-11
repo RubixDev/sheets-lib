@@ -8,6 +8,9 @@
     </div>
 
     <mat-slide-toggle [(ngModel)]="showMeasures"> Show measures </mat-slide-toggle>
+    <mat-slide-toggle [(ngModel)]="showMeasureNumbers"> Show measure numbers </mat-slide-toggle>
+    <mat-slide-toggle [(ngModel)]="showPageNumbers"> Show page numbers </mat-slide-toggle>
+    <mat-slide-toggle [(ngModel)]="showTimeSignatures"> Show time signatures </mat-slide-toggle>
 
     <mat-selection-list [(ngModel)]="selectedTracksIndices">
       <!-- TODO: customizable colors -->
@@ -31,24 +34,49 @@
   #svg
   [attr.viewBox]="`0 0 ${size} ${size}`"
   preserveAspectRatio="none"
+  [style.--size]="size + 'px'"
   [style.--aspect]="aspectRatio()"
 >
-  @if (showMeasures()) {
-    @for (event of events(); track event.time + event.type) {
-      @let y = size - KEY_HEIGHT - (event.time - (playProgress() ?? 0)) * scale();
-      <!-- buffer of +-10 -->
-      @if (y >= -10 && y < size - KEY_HEIGHT + 10) {
-        @if (event.type === 'measure' || event.type === 'beat') {
-          <path
-            [attr.d]="`M 0 ${y} h ${size}`"
-            stroke="gray"
-            [attr.stroke-width]="event.type == 'measure' ? '2' : '0.5'"
-            opacity="0.3"
-          />
-        } @else if (event.type === 'timesig-change') {
-          <text x="5" [attr.y]="y - 3" fill="gray" opacity="0.5">{{ event.timesig }}</text>
-        }
+  @for (event of events(); track event.time + event.type) {
+    @let y = size - KEY_HEIGHT - (event.time - (playProgress() ?? 0)) * scale();
+    <!-- buffer of +-10 -->
+    @if (y >= -10 && y < size - KEY_HEIGHT + 10) {
+      @if (showMeasures() && (event.type === 'measure' || event.type === 'beat')) {
+        <path
+          [attr.d]="`M 0 ${y} h ${size}`"
+          stroke="gray"
+          [attr.stroke-width]="event.type == 'measure' ? '2' : '0.5'"
+          opacity="0.3"
+        />
+      } @else if (showTimeSignatures() && event.type === 'timesig-change') {
+        <text x="20" [attr.y]="y - 3" fill="gray" opacity="0.5">{{ event.timesig }}</text>
+      } @else if (showMeasureNumbers() && event.type === 'measure-number') {
+        <text class="measure" x="5" [attr.y]="y - 3" fill="gray" opacity="0.5">
+          {{ event.measure }}
+        </text>
       }
+    }
+
+    @if (showPageNumbers() && event.type === 'page-number') {
+      <!-- background rect to cover previous page numbers -->
+      <rect
+        class="page-num-bg page"
+        [attr.x]="size - 30"
+        [attr.y]="pageY(y, size) - 12"
+        width="30"
+        height="15"
+        fill="var(--mat-sys-surface)"
+      />
+      <text
+        class="page"
+        [attr.x]="size - 5"
+        text-anchor="end"
+        [attr.y]="pageY(y, size)"
+        fill="gray"
+        opacity="0.5"
+      >
+        {{ event.page }}
+      </text>
     }
   }
 
@@ -100,6 +128,7 @@
 <ng-template #noteTemplate let-note="note" let-black="black">
   @let y = size - KEY_HEIGHT - (note.time - (playProgress() ?? 0) + note.duration) * scale();
   <!-- only create rect if on-screen -->
+  <!-- TODO: improve performance by skipping checks here, since the true values are always one continuous chunk -->
   @if (y + note.duration * scale() >= 0 && y < size - KEY_HEIGHT) {
     <svg:g
       [class.black]="black"

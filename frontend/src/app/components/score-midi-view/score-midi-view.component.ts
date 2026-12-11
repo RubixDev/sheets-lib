@@ -2,6 +2,7 @@ import {
   Component,
   computed,
   ElementRef,
+  inject,
   input,
   linkedSignal,
   Signal,
@@ -19,6 +20,8 @@ import { MatSliderModule } from '@angular/material/slider'
 import { FormsModule } from '@angular/forms'
 import { MatListModule } from '@angular/material/list'
 import { MatSlideToggleModule } from '@angular/material/slide-toggle'
+import { HttpClient } from '@angular/common/http'
+import { parsePosInfo } from '../score-pages-view/score-pages-view.component'
 
 const START_KEY = 21 // midi note for A0
 const KEY_COUNT = 88
@@ -29,7 +32,11 @@ const KEYS: typeof PATTERN = Array(Math.floor(KEY_COUNT / PATTERN.length) + 1)
   .slice(0, KEY_COUNT)
 
 type Event = { time: number } & (
-  { type: 'beat' } | { type: 'measure' } | { type: 'timesig-change'; timesig: string }
+  | { type: 'beat' }
+  | { type: 'measure' }
+  | { type: 'measure-number'; measure: number }
+  | { type: 'page-number'; page: number }
+  | { type: 'timesig-change'; timesig: string }
 )
 
 @Component({
@@ -46,6 +53,8 @@ type Event = { time: number } & (
   styleUrl: './score-midi-view.component.scss',
 })
 export class ScoreMidiViewComponent {
+  private readonly http = inject(HttpClient)
+
   readonly id = input.required<string>()
   readonly scoreDetails = input.required<MuseScore>()
   readonly playProgress = input<number>()
@@ -79,14 +88,47 @@ export class ScoreMidiViewComponent {
     )
   })
 
+  protected readonly measures$ = toObservable(this.id).pipe(
+    switchMap(id => this.http.get(`/api/file/${id}.mpos`, { responseType: 'text' })),
+    map(mpos => parsePosInfo(mpos)),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  )
+
   protected readonly events: Signal<Event[]> = toSignal(
     combineLatest({
       midi: this.midi$,
       duration: toObservable(this.duration),
+      measures: this.measures$,
     }).pipe(
-      map(({ midi, duration }) => {
+      map(({ midi, duration, measures }) => {
         const totalTicks = midi.header.secondsToTicks(duration + 10)
         return [
+          ...measures.events.map(
+            event =>
+              ({
+                time: event.time,
+                type: 'measure-number',
+                measure: event.id + 1,
+              }) as Event,
+          ),
+          ...measures.events
+            .map(event => ({
+              time: event.time,
+              page: measures.elements.find(el => el.id === event.id)!.page,
+            }))
+            // basically distinctUntilChanged
+            .reduce(
+              (acc, event) => (acc.at(-1)?.page === event.page ? acc : [...acc, event]),
+              [] as { time: number; page: number }[],
+            )
+            .map(
+              event =>
+                ({
+                  time: event.time,
+                  type: 'page-number',
+                  page: event.page + 1,
+                }) as Event,
+            ),
           ...midi.header.timeSignatures.map(
             timesig =>
               ({
@@ -151,12 +193,19 @@ export class ScoreMidiViewComponent {
     this.selectedTracksIndices().map(idx => ({ idx, ...this.tracks()[idx] })),
   )
   protected readonly showMeasures = signal(true)
+  protected readonly showMeasureNumbers = signal(true)
+  protected readonly showPageNumbers = signal(true)
+  protected readonly showTimeSignatures = signal(true)
 
   constructor() {
     resizeObserver(this.svg, entries => {
       const rect = entries[0].borderBoxSize[0]
       this.aspectRatio.set(rect.inlineSize / rect.blockSize) // width / height
     })
+  }
+
+  protected pageY(y: number, size: number): number {
+    return Math.min(y, size - this.KEY_HEIGHT) - 3
   }
 
   protected noteOffset(note: number): number {

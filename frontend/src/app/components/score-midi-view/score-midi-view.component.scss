@@ -73,8 +73,17 @@ svg {
   }
 }
 
-text {
+text,
+.page-num-bg {
   font-family: Roboto, 'Helvetica Neue', sans-serif;
   font-size: 0.8em;
   scale: calc(1 / var(--aspect)) 1;
+
+  &.measure {
+    font-size: 0.7em;
+  }
+
+  &.page {
+    transform-origin: var(--size) 0;
+  }
 }

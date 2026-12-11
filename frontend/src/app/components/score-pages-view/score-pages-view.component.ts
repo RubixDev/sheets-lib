@@ -36,6 +36,30 @@ interface Vec2 {
   y: number
 }
 
+export function parsePosInfo(posXml: string): PosInfo {
+  const xml = new DOMParser().parseFromString(posXml, 'application/xml')
+  const DPI = 50 // we export images with DPI 50 in the backend
+  const POS_SCALE = DPI / 100
+  return {
+    events: [...xml.querySelectorAll('event')].map(event => ({
+      id: Number(event.getAttribute('elid')),
+      time: Number(event.getAttribute('position')) / 1000,
+    })),
+    elements: [...xml.querySelectorAll('element')].map(elem => ({
+      id: Number(elem.getAttribute('id')),
+      pos: {
+        x: Number(elem.getAttribute('x')) / POS_SCALE,
+        y: Number(elem.getAttribute('y')) / POS_SCALE,
+      },
+      size: {
+        x: Number(elem.getAttribute('sx')) / POS_SCALE,
+        y: Number(elem.getAttribute('sy')) / POS_SCALE,
+      },
+      page: Number(elem.getAttribute('page')),
+    })),
+  }
+}
+
 @Component({
   selector: 'app-score-pages-view',
   imports: [AsyncPipe, PlayerConfigMenuComponent, MatSlideToggleModule, FormsModule],
@@ -84,7 +108,7 @@ export class ScorePagesViewComponent {
   // clickable measures to jump playback
   protected readonly measures$ = toObservable(this.id).pipe(
     switchMap(id => this.http.get(`/api/file/${id}.mpos`, { responseType: 'text' })),
-    map(mpos => this.parsePosInfo(mpos)),
+    map(mpos => parsePosInfo(mpos)),
     shareReplay({ bufferSize: 1, refCount: true }),
   )
   // smaller segments for displaying playback progress
@@ -92,7 +116,7 @@ export class ScorePagesViewComponent {
   protected readonly currentSegment = toSignal(
     toObservable(this.id).pipe(
       switchMap(id => this.http.get(`/api/file/${id}.spos`, { responseType: 'text' })),
-      map(spos => this.parsePosInfo(spos)),
+      map(spos => parsePosInfo(spos)),
       combineLatestWith(toObservable(this.playProgress)),
       map(([segments, progress]) => {
         // find segment at current playback pos
@@ -117,30 +141,6 @@ export class ScorePagesViewComponent {
         strip.scrollIntoView({ behavior: 'smooth', block: 'center' })
       }
     })
-  }
-
-  private parsePosInfo(posXml: string): PosInfo {
-    const xml = new DOMParser().parseFromString(posXml, 'application/xml')
-    const DPI = 50 // we export images with DPI 50 in the backend
-    const POS_SCALE = DPI / 100
-    return {
-      events: [...xml.querySelectorAll('event')].map(event => ({
-        id: Number(event.getAttribute('elid')),
-        time: Number(event.getAttribute('position')) / 1000,
-      })),
-      elements: [...xml.querySelectorAll('element')].map(elem => ({
-        id: Number(elem.getAttribute('id')),
-        pos: {
-          x: Number(elem.getAttribute('x')) / POS_SCALE,
-          y: Number(elem.getAttribute('y')) / POS_SCALE,
-        },
-        size: {
-          x: Number(elem.getAttribute('sx')) / POS_SCALE,
-          y: Number(elem.getAttribute('sy')) / POS_SCALE,
-        },
-        page: Number(elem.getAttribute('page')),
-      })),
-    }
   }
 
   protected seekTo(events: PosInfo['events'], measureId: number) {
