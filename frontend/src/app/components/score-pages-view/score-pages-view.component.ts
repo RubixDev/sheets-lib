@@ -17,6 +17,7 @@ import { DomSanitizer } from '@angular/platform-browser'
 import { PlayerConfigMenuComponent } from '../player-config-menu/player-config-menu.component'
 import { MatSlideToggleModule } from '@angular/material/slide-toggle'
 import { FormsModule } from '@angular/forms'
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
 
 interface PosInfo {
   events: {
@@ -62,7 +63,13 @@ export function parsePosInfo(posXml: string): PosInfo {
 
 @Component({
   selector: 'app-score-pages-view',
-  imports: [AsyncPipe, PlayerConfigMenuComponent, MatSlideToggleModule, FormsModule],
+  imports: [
+    AsyncPipe,
+    PlayerConfigMenuComponent,
+    MatSlideToggleModule,
+    MatProgressSpinnerModule,
+    FormsModule,
+  ],
   templateUrl: './score-pages-view.component.html',
   styleUrl: './score-pages-view.component.scss',
 })

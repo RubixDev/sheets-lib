@@ -28,57 +28,63 @@
   }
 </mat-toolbar>
 
-<mat-tab-group [(selectedIndex)]="activeTab" preserveContent>
-  <mat-tab>
-    <ng-template mat-tab-label>
-      <mat-icon fontIcon="edit_document" />
-      Interactive
-    </ng-template>
-    <ng-template matTabContent>
-      <app-score-pages-view
-        [id]="id()"
-        [scoreDetails]="scoreDetails()"
-        [playProgress]="progress()"
-        [playing]="playing()"
-        (seek)="sound().seek($event); progress.set($event)"
-      />
-    </ng-template>
-  </mat-tab>
-
-  <mat-tab>
-    <ng-template mat-tab-label>
-      <mat-icon fontIcon="description" />
-      PDF
-    </ng-template>
-    <ng-template matTabContent>
-      <app-score-pdf-view [id]="id()" [scoreDetails]="scoreDetails()" />
-    </ng-template>
-  </mat-tab>
-
-  <mat-tab>
-    <ng-template mat-tab-label>
-      <mat-icon fontIcon="piano" />
-      MIDI
-    </ng-template>
-    <ng-template matTabContent>
-      <app-score-midi-view
-        [id]="id()"
-        [scoreDetails]="scoreDetails()"
-        [playProgress]="progress()"
-        [duration]="duration()"
-      />
-    </ng-template>
-  </mat-tab>
-
-  @if (scoreDetails().lyrics; as lyrics) {
+@if (duration() !== 0) {
+  <mat-tab-group [(selectedIndex)]="activeTab" preserveContent>
     <mat-tab>
       <ng-template mat-tab-label>
-        <mat-icon fontIcon="lyrics" />
-        Lyrics
+        <mat-icon fontIcon="edit_document" />
+        Interactive
       </ng-template>
       <ng-template matTabContent>
-        <app-score-lyrics-view [lyrics]="lyrics" />
+        <app-score-pages-view
+          [id]="id()"
+          [scoreDetails]="scoreDetails()"
+          [playProgress]="progress()"
+          [playing]="playing()"
+          (seek)="sound().seek($event); progress.set($event)"
+        />
       </ng-template>
     </mat-tab>
-  }
-</mat-tab-group>
+
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <mat-icon fontIcon="description" />
+        PDF
+      </ng-template>
+      <ng-template matTabContent>
+        <app-score-pdf-view [id]="id()" [scoreDetails]="scoreDetails()" />
+      </ng-template>
+    </mat-tab>
+
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <mat-icon fontIcon="piano" />
+        MIDI
+      </ng-template>
+      <ng-template matTabContent>
+        <app-score-midi-view
+          [id]="id()"
+          [scoreDetails]="scoreDetails()"
+          [playProgress]="progress()"
+          [duration]="duration()"
+        />
+      </ng-template>
+    </mat-tab>
+
+    @if (scoreDetails().lyrics; as lyrics) {
+      <mat-tab>
+        <ng-template mat-tab-label>
+          <mat-icon fontIcon="lyrics" />
+          Lyrics
+        </ng-template>
+        <ng-template matTabContent>
+          <app-score-lyrics-view [lyrics]="lyrics" />
+        </ng-template>
+      </mat-tab>
+    }
+  </mat-tab-group>
+} @else {
+  <div class="center">
+    <mat-spinner />
+  </div>
+}

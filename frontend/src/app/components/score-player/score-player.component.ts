@@ -14,6 +14,7 @@ import { FormsModule } from '@angular/forms'
 import { Location } from '@angular/common'
 import { BreakpointService } from '../../services/breakpoint.service'
 import { ScoreMidiViewComponent } from '../score-midi-view/score-midi-view.component'
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
 
 const TAB_NAMES = ['live', 'pdf', 'midi', 'lyrics']
 
@@ -29,6 +30,7 @@ const TAB_NAMES = ['live', 'pdf', 'midi', 'lyrics']
     MatButtonModule,
     MatIconModule,
     MatSliderModule,
+    MatProgressSpinnerModule,
     FormsModule,
   ],
   templateUrl: './score-player.component.html',
@@ -51,7 +53,7 @@ export class ScorePlayerComponent implements OnDestroy {
     () =>
       new Howl({
         src: [`/api/file/${this.id()}.aac`],
-        // html5: true, // streaming seems to sometimes introduce syncing issues
+        // html5: true, // streaming seems to introduce syncing issues (also with native web audio api)
         onplay: () => this.playing.set(true),
         onpause: () => this.playing.set(false),
         onstop: () => this.playing.set(false),
