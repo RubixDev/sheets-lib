@@ -131,15 +131,22 @@ export class ScorePagesViewComponent {
   constructor() {
     effect(() => {
       this.currentSegment() // re-run effect whenever strip changes
-      const strip = this.playbackStrip()?.nativeElement
-      if (!this.autoScroll() || !this.playing() || !strip) return
-      const host = this.host.nativeElement
-      const stripRect = strip.getBoundingClientRect()
-      const hostRect = host.getBoundingClientRect()
-      const PADDING = 50 // padding in pixels to keep on top and bottom
-      if (stripRect.top < hostRect.top + PADDING || stripRect.bottom > hostRect.bottom - PADDING) {
-        strip.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      }
+      if (!this.autoScroll()) return
+      // the strip element lags behind the currentSegment signal
+      requestAnimationFrame(() => {
+        const strip = this.playbackStrip()?.nativeElement
+        if (!strip) return
+        const host = this.host.nativeElement
+        const stripRect = strip.getBoundingClientRect()
+        const hostRect = host.getBoundingClientRect()
+        const PADDING = 50 // padding in pixels to keep on top and bottom
+        if (
+          stripRect.top < hostRect.top + PADDING ||
+          stripRect.bottom > hostRect.bottom - PADDING
+        ) {
+          strip.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        }
+      })
     })
   }
 
